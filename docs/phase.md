@@ -1,6 +1,8 @@
 # Project Phases
 
-AI Vision — exam project. **Due Sunday 29 November 2026.**
+AI Vision — exam project. **Due Monday 30 November 2026, 23:59** (extended by one day;
+the professor's scope note of 28 Nov: general-purpose, user-defined labels not
+hard-coded, AI that helps on new image types and classes).
 An AI-assisted image annotation web application.
 
 ## The goal, in one paragraph
@@ -38,10 +40,14 @@ save compared with labelling by hand.
 | 4d. Projects + home page | Home → new project → classes → photos → label; one folder per project; old data kept in place | **done, run by Yuvraj** (25 Nov) |
 | 4e. Kontur: name, look, folders, motion | New name; hero with looping demo; card mosaics; delete on every card; folder upload (picker + drop); marching-ants AI proposals; reduced motion respected | **done, run by Yuvraj** (25 Nov) |
 | 4f. Export dialog | Choose formats: COCO, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, photos with labels drawn; include photos; only labelled photos | **done, run by Yuvraj** (25 Nov: "looks fine") |
-| 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. Re-run 03 with `RUN="pilot"` and `"balanced"` so saved outputs carry the final fixes |
-| 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **prepared 27 Nov; data downloaded on the data lab (RTX A6000); training not started** |
-| 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO | **written 28 Nov, not yet run** |
-| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–5 drafted in `report/report.md` (due Sun 29 Nov) |
+| 4g. No hard-coded labels | Detector names read from the model at run time; picker shortcuts grouped by COCO's supercategories from a data file | **done, tested by Yuvraj, pushed** (`69ebb3c`, groups in `07cfe32`) |
+| 4h. New-domain fixes | Decoys only when a label is familiar; 3 "best guesses" per custom label | **done, measured** (eval/05 part D), pushed `07cfe32` |
+| 4i. Project type at creation | Boxes or Outlines; toolbar shows only that type's tools; Select → Edit, Polygon → Outline | **done, tested and approved by Yuvraj** (28 Nov; 2 bugs found in testing, both fixed) |
+| 4j. Navigation bar + Trash page | Projects · Trash; restore, delete forever, empty trash | **done, tested and approved by Yuvraj** (28 Nov) |
+| 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. **Still to do: re-run 03 with `RUN="pilot"` and `"balanced"`** (saved CSVs are from 25 Nov, before the last fix) |
+| 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused**: data on the data lab (RTX A6000); runs stopped 27 Nov, checkpoints kept; optional now (COCO-only side experiment) |
+| 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app now; part E = example pictures | **done, run 28 Nov** (results: `changes.md` Phase 5c §4 and 4h §4) |
+| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–5 drafted in `report/report.md`; **§6–10 + abstract still to write**; §1–5 need the general-purpose framing, project types, new-domain results, a Kontur-vs-Roboflow table (due **Mon 30 Nov 23:59**) |
 | 7. Satellite mode back in (optional) | Archived mode as a second image type | only if time allows |
 
 Archived history: phases 1a–1e (satellite labeller, 22–26 Oct) are in

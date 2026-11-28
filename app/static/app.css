@@ -25,6 +25,9 @@
 }
 
 * { box-sizing: border-box; }
+/* The "hidden" attribute must win over any display rule below (e.g. buttons are
+   inline-flex); otherwise a tool a project type does not use stays visible. */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--ink); color: var(--text);
@@ -470,6 +473,50 @@ dialog[open]::backdrop { animation: fade .25s both; }
 #newProjInp:focus { outline: none; border-color: var(--cobalt); box-shadow: 0 0 0 3px #4a78f033; }
 .np-err { color: var(--danger) !important; min-height: 1.2em; font-size: 12px; }
 .np-foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* top navigation (home and trash) */
+.topnav { display: flex; gap: 4px; margin-left: 6px; }
+.topnav a { color: var(--dim); text-decoration: none; font: 600 13px/1 var(--f-label); letter-spacing: .04em;
+  padding: 8px 12px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; transition: color .15s, background .15s; }
+.topnav a:hover { color: var(--text); background: var(--raise); }
+.topnav a.on { color: var(--text); background: var(--raise); box-shadow: inset 0 -2px 0 var(--cobalt); }
+.tcount { font: 500 10.5px var(--f-mono); color: var(--dim); background: var(--ink); border: 1px solid var(--line);
+  border-radius: 9px; padding: 1px 6px; }
+.tcount:empty { display: none; }
+
+/* the trash page */
+#trashView { display: none; flex: 1; overflow-y: auto; animation: viewIn .45s var(--ease) both; }
+body.at-trash #trashView { display: block; }
+body.at-trash #home { display: none !important; }
+.trash-head { justify-content: space-between; align-items: flex-end; padding-top: 34px; border-top: 0; }
+.trash-head p { margin-top: 8px; max-width: 620px; }
+.trash-head p b { color: var(--text); }
+button.danger { border-color: #6b2a24; color: #ffb4aa; }
+button.danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.trow { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 14px 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px;
+  animation: cardIn .4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); transition: opacity .25s, transform .25s; }
+.trow.leaving { opacity: 0; transform: translateX(16px); }
+.trow .tn { font: 800 18px/1.1 var(--f-display); letter-spacing: .03em; text-transform: uppercase; }
+.trow .tm { font: 11.5px var(--f-mono); color: var(--dim); margin-top: 4px; }
+.trow .ta { display: flex; gap: 8px; }
+.trash-empty { color: var(--dim); padding: 30px 4px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; }
+@media (max-width: 700px) { .trow { grid-template-columns: 1fr; } }
+
+/* new project: what will you label? */
+.np-kinds { border: 0; padding: 0; margin: 2px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.np-kinds legend { padding: 0; margin-bottom: 8px; font: 600 11px var(--f-label); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.np-kind { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; align-items: center; padding: 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+.np-kind:hover { border-color: #3d4b5b; }
+.np-kind:has(input:checked) { border-color: var(--cobalt); background: #4a78f014; }
+.np-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.np-kind svg { grid-row: span 2; width: 46px; height: 34px; fill: #4a78f022; stroke: var(--cobalt-hi); stroke-width: 2.5; stroke-dasharray: 5 3; }
+.np-kind b { font: 800 18px var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
+.np-kind span { grid-column: 1 / -1; color: var(--dim); font-size: 12px; line-height: 1.35; }
+.np-kind:focus-within { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.kind-badge { font: 600 10px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cobalt-hi);
+  border: 1px solid #4a78f055; border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+@media (max-width: 560px) { .np-kinds { grid-template-columns: 1fr; } }
 .np-steps { display: flex; list-style: none; margin: 2px 0; padding: 0; counter-reset: s; gap: 6px; }
 .np-steps li { counter-increment: s; flex: 1; font: 600 11px var(--f-label); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 7px; border-top: 3px solid var(--line); }
 .np-steps li::before { content: counter(s) " · "; }

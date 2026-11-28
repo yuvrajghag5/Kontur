@@ -1885,6 +1885,102 @@ Parts A and B reproduced exactly. What the user sees on 100 Kvasir images, label
   simply be left.
 - Precision is low by design (3 guesses, shown regardless of score); this is why guesses
   look different and are excluded from Accept all.
+- **Part E added (28 Nov, Yuvraj: "I want to see the detected images"):** two figures,
+  `suggestions_examples.png` (8 images: expert outline green; boxes the app shows,
+  numbered, yellow if a polyp / red dashed if not; SAM's outline after accepting a correct
+  box, cyan; chosen to include failures) and `sam_examples.png` (8 polyps from the worst
+  to the best first click: one click vs box, with IoUs).
+
+---
+
+# Phase 4i — Project type chosen at creation (28 November 2026)
+
+*Written 28 Nov; **tested and approved by Yuvraj** (28 Nov), after the two fixes below.*
+
+## 1. Initial build
+
+Yuvraj, after looking at Roboflow: it asks *what you will label* when a project is
+created, while Kontur showed Select / Box / Polygon on every project, and "Select"
+was unclear.
+
+- **New project dialog:** name **and** "What will you label?": **Boxes** (a rectangle
+  per object; object detection) or **Outlines** (the exact shape; segmentation, the
+  export also gives boxes and masks). Required; steps now read *Name & type → Labels
+  → Images*.
+- **Stored per project** (`kind` in `projects.json`; `POST /api/projects {name, kind}`).
+  Projects from before (and both study folders) are **"mixed"** and keep every tool,
+  so nothing measured changes.
+- **The toolbar shows only the project's tools:** boxes → *Edit · Box · AI box*;
+  outlines → *Edit · Outline · AI outline*. "Select" is renamed **Edit**, and every
+  tool has a tooltip saying exactly what it does; "Polygon" is renamed **Outline**.
+- **The AI follows the type:** in a box project an AI click (or drag) previews and
+  saves the **tight box of SAM's outline**; an accepted suggestion keeps the
+  detector's box (no SAM call, faster). Outline projects behave as before.
+- **Export** pre-ticks the formats that fit the type (boxes: COCO + YOLO detection;
+  outlines: COCO + YOLO segmentation), remembered per type.
+- **Home cards** show the type as a badge.
+
+## 2. Issues faced
+
+**(a)** Old projects and the evaluation study folders have no type.
+
+## 3. How it was solved
+
+**(a)** A missing type reads as "mixed": all tools, behaviour unchanged.
+
+**(b) Bug found by Yuvraj's first test: "a project called 'test' already exists" while
+the home page listed nothing.** The project *had* been created (registry entry, folder),
+but the server then crashed logging it: `server_event("project_create", ..., kind=...)`
+passed `kind=` to a function whose own first parameter is called `kind` (the event
+name), so Python raised *got multiple values for argument 'kind'* after the save. The
+browser got an error, never opened the project, and the second click hit the name
+check. Fixed by logging `project_kind=`; no other call does this (checked). The home
+page now also refreshes after a failed create, so a half-created project can't hide.
+
+**(c) Second test finding: a Boxes project still showed the Outline tool.** The code set
+the button's `hidden` attribute, but the stylesheet gives every button
+`display: inline-flex`, which beats the browser's own `[hidden] { display: none }`.
+Fixed with one global rule, `[hidden] { display: none !important; }`.
+
+---
+
+# Phase 4j — Navigation bar and Trash page (28 November 2026)
+
+*Written 28 Nov; **tested and approved by Yuvraj** (28 Nov).*
+
+## 1. Initial build
+
+Yuvraj: a navigation bar next to the logo, and a Trash page to delete trashed
+projects for good ("I'm having issues with that").
+
+- **Navigation bar** beside the Kontur wordmark on the home pages: **Projects** and
+  **Trash** (with a count of trashed projects); the current page is underlined. Each
+  has its own address (`#/`, `#/trash`), so Back works.
+- **Trash page:** every trashed project, newest first, with its name, type, when it was
+  deleted, images, labels and size on disk. **Restore** moves it back to Projects
+  (keeping its original number when free; a name clash gets "(restored)"). **Delete
+  forever** removes its folder from the disk after a confirm that names what will be
+  lost and says it cannot be undone. **Empty trash** does all of them, with the same kind
+  of confirm.
+- **Server:** `GET /api/trash`, `POST /api/trash/{name}/restore`,
+  `DELETE /api/trash/{name}`, `DELETE /api/trash`. Trash names must match
+  `<id>-<YYYYmmdd>-<HHMMSS>` and exist, so no other path can be touched. Folder removal
+  also clears files Windows marks read-only.
+- **Deleting a project now writes `trashed.json`** into its trash folder (name, type,
+  dates), so the Trash page can show its name and restore it properly. Older trash
+  folders have no note; they show as "Project <id>" with their counts and size, and
+  restore under that name.
+
+## 2. Issues faced
+
+**(a)** The registry entry is removed on delete, so older trashed projects have lost
+their names.
+
+## 3. How it was solved
+
+**(a)** From now on a note is kept in the trash folder; older ones fall back to their
+number. Checked on the real `data/trash/` (8 folders): all match the name pattern and
+have a readable database (one is the 17 Nov practice project, 15 images).
 
 ---
 
@@ -1982,6 +2078,15 @@ and `phase.md` (6 = report, 7 = satellite).
 
 - (a) Yuvraj re-runs notebook 03 with `RUN = "pilot"` and `RUN = "balanced"`
   before any effort number goes into the report.
+
+---
+
+- **28 Nov, evening: session handover.** Pushed up to `07cfe32`. Not yet pushed: Phase 4i
+  (project type; two bugs found in testing and fixed), Phase 4j (navigation bar, Trash page;
+  untested), eval/05 part E pictures, README and phase.md status. Still to do before the
+  deadline (Mon 30 Nov 23:59): test 4i/4j and push; re-run notebook 03 (pilot + balanced);
+  report §6–10 + abstract and the general-purpose revisions of §1–5. Training B/C paused
+  (optional).
 
 ---
 

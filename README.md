@@ -9,15 +9,14 @@ saved as you work, organised in projects, and export in the formats you choose:
 COCO JSON, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, or
 photos with the labels drawn on.
 
-> **Status (25 Nov 2026):**
-> - **Built, run and working:** manual labelling, AI outline (MobileSAM), suggestions
->   (YOLO11n / YOLOE selector), the class picker, export, and the evaluation.
-> - **Added after the study (25 Nov), run by Yuvraj:** projects and a home page
->   (home → new project → classes → photos → label), the Kontur name and look
->   with animations, folder upload, and an export dialog with seven formats.
-> - **Next:** the report (due Sun 29 Nov). Re-run notebook 03 (`RUN = "pilot"`
->   and `"balanced"`) first: the saved effort CSVs predate the last fix.
-> - The October satellite labeller is archived intact in `archive/satellite/`.
+> **Status (28 Nov 2026), due Monday 30 Nov 23:59:**
+> - **Built and working:** projects (Boxes or Outlines), user-defined labels (no
+>   label list in the code), manual tools, AI outline (MobileSAM), suggestions
+>   (YOLO11n / YOLOE, with "best guesses" for new labels), seven export formats, a
+>   Trash page, and the evaluation.
+> - **Evaluated on COCO** (model quality, two effort studies) **and on a new domain**
+>   (medical images, `eval/05`).
+> - **Next:** the report's evaluation sections; re-run notebook 03 first.
 >
 > **Headline results:**
 > - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.78 after 5;
@@ -26,7 +25,9 @@ photos with the labels drawn on.
 >   **~90% fewer actions** (3.9 vs 40.4) and more objects found (80% vs 71%), at
 >   slightly lower outline IoU (0.78 vs 0.82).
 > - **Effort, pilot:** 3.6× faster.
-> - Details are in `docs/changes.md`, Phase 5 §4.
+> - **New domain (Kvasir-SEG polyps):** SAM 0.81 after 5 clicks, 0.85 from a box;
+>   with best guesses, suggestions find 73% of polyps (before: none shown).
+> - Details are in `docs/changes.md`, Phase 5 §4 and Phase 5c §4.
 
 ## Run it
 
@@ -62,7 +63,16 @@ clean:
 ## Using it
 
 - **Projects:** the home page lists every project with its progress. **New
-  project** (or N): name it → choose its classes → add photos → label.
+  project** (or N): name it and choose **what you will label** → type your labels
+  → add images → label.
+  - **Boxes:** the toolbar shows **Edit · Box · AI box**. An AI click finds the
+    object and saves its tight box; accepting a suggestion saves its box.
+  - **Outlines:** the toolbar shows **Edit · Outline · AI outline**; the export
+    also gives boxes and masks.
+  - **Edit** (V, formerly "Select"): click a label to select it, drag to move it,
+    drag its corners or points to reshape it, 1–9 to change its class, Backspace
+    to delete it.
+  - Projects from before types existed (and the study data) keep all tools.
   "Projects" at the top left goes back. Every card has rename and delete
   buttons; delete moves the project to `data/trash/`, never erases it.
 - **Add photos:** **Add photos** or **Add folder** (every photo in it,

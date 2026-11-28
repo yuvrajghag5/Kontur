@@ -14,15 +14,20 @@
 <header>
   <a class="brand" href="#/" title="All projects"><span class="mark" aria-hidden="true"></span><span class="word">Kontur</span></a>
 
+  <nav class="topnav home-only" aria-label="Main">
+    <a href="#/" data-nav="home">Projects</a>
+    <a href="#/trash" data-nav="trash">Trash<span class="tcount" id="trashCount"></span></a>
+  </nav>
+
   <nav class="crumbs ws" aria-label="Breadcrumb">
     <a href="#/" id="crumbHome">Projects</a><span class="sep" aria-hidden="true">›</span><b id="projName"></b>
   </nav>
 
   <nav class="seg ws" id="tools" aria-label="Tools">
-    <button data-tool="select" title="Select and edit (V)">Select<kbd>V</kbd></button>
-    <button data-tool="box" title="Draw a box (B)">Box<kbd>B</kbd></button>
-    <button data-tool="polygon" title="Draw a polygon (P)">Polygon<kbd>P</kbd></button>
-    <button data-tool="ai" id="aiBtn" class="ai" title="Click an object to outline it (A, assisted mode)">AI outline<kbd>A</kbd></button>
+    <button data-tool="select" title="Edit labels (V): click a label to select it; drag it to move it; drag its corners or points to reshape it; 1–9 changes its class; Backspace deletes it">Edit<kbd>V</kbd></button>
+    <button data-tool="box" title="Draw a box (B): drag a rectangle around an object">Box<kbd>B</kbd></button>
+    <button data-tool="polygon" title="Draw an outline by hand (P): click points around the object; Enter or a click on the first point closes it">Outline<kbd>P</kbd></button>
+    <button data-tool="ai" id="aiBtn" class="ai" title="AI (A, assisted mode): click an object and the AI finds it">AI outline<kbd>A</kbd></button>
   </nav>
 
   <div class="spacer"></div>
@@ -91,18 +96,47 @@
   </div>
 </section>
 
+<section id="trashView" aria-labelledby="trashTitle">
+  <div class="home-wrap">
+    <div class="home-head trash-head">
+      <div>
+        <h2 id="trashTitle">Trash</h2>
+        <p>Deleted projects wait here. <b>Restore</b> puts one back on Projects; <b>Delete forever</b>
+          removes its images and labels from the disk.</p>
+      </div>
+      <button class="danger" id="emptyTrashBtn">Empty trash</button>
+    </div>
+    <div id="trashList" aria-live="polite"></div>
+  </div>
+</section>
+
 <dialog id="newProj" aria-labelledby="newProjTitle">
   <form id="newProjForm" method="dialog">
     <h2 id="newProjTitle">New project</h2>
-    <p>Give it a name. Next you choose the classes to label, then add photos.</p>
+    <p>Name it and choose what you will label. Next you type your labels, then add images.</p>
     <ol class="np-steps" aria-label="Steps">
-      <li class="on">Name</li><li>Classes</li><li>Photos</li>
+      <li class="on">Name &amp; type</li><li>Labels</li><li>Images</li>
     </ol>
     <input id="newProjInp" maxlength="60" placeholder="e.g. Kitchen objects, Street scenes" autocomplete="off" aria-label="Project name" required>
+    <fieldset class="np-kinds">
+      <legend>What will you label?</legend>
+      <label class="np-kind">
+        <input type="radio" name="npKind" value="boxes">
+        <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="14" y="9" width="36" height="30" rx="1"/></svg>
+        <b>Boxes</b>
+        <span>A rectangle around each object. Fastest to label. For object detection (YOLO, COCO boxes, Pascal VOC).</span>
+      </label>
+      <label class="np-kind">
+        <input type="radio" name="npKind" value="outlines">
+        <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M18 30 C14 18 26 8 36 11 C47 14 52 24 46 33 C40 41 24 41 18 30 Z"/></svg>
+        <b>Outlines</b>
+        <span>The exact shape of each object. For segmentation; the export also gives boxes and masks.</span>
+      </label>
+    </fieldset>
     <p class="np-err" id="newProjErr" role="alert"></p>
     <div class="np-foot">
       <button type="button" id="newProjCancel">Cancel</button>
-      <button type="submit" class="primary">Create and choose classes</button>
+      <button type="submit" class="primary">Create and add labels</button>
     </div>
   </form>
 </dialog>
@@ -197,7 +231,7 @@
     <details class="card keys">
       <summary><h3>Keys</h3></summary>
       <dl>
-        <dt>B · P · V</dt><dd>box · polygon · select</dd>
+        <dt>B · P · V</dt><dd>box · outline · edit (only the tools of the project's type are shown)</dd>
         <dt>A</dt><dd>AI outline (assisted)</dd>
         <dt>click</dt><dd>outline a new object; the previous one is saved</dd>
         <dt>Shift+click</dt><dd>add to this outline</dd>

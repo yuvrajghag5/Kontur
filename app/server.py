@@ -147,18 +147,23 @@ class ProjectName(BaseModel):
     name: str
 
 
+class NewProject(BaseModel):
+    name: str
+    kind: str = "outlines"     # "boxes" or "outlines": what the project labels
+
+
 @app.get("/api/projects")
 def list_projects():
     return {"projects": projects.all(), "open": projects.open_id}
 
 
 @app.post("/api/projects")
-def create_project(q: ProjectName):
+def create_project(q: NewProject):
     try:
-        p = projects.create(q.name)
+        p = projects.create(q.name, q.kind)
     except StoreError as e:
         refuse(e)
-    server_log.server_event("project_create", project=p["id"], name=p["name"])
+    server_log.server_event("project_create", project=p["id"], name=p["name"], project_kind=p["kind"])
     return p
 
 
@@ -180,6 +185,43 @@ def delete_project(pid: int):
         refuse(e)
     server_log.server_event("project_delete", project=pid, moved_to=where)
     return {"ok": True, "moved_to": where}
+
+
+@app.get("/api/trash")
+def list_trash():
+    """Trashed projects, for the Trash page."""
+    return {"items": projects.trash()}
+
+
+@app.post("/api/trash/{name}/restore")
+def restore_project(name: str):
+    try:
+        p = projects.restore(name)
+    except StoreError as e:
+        raise HTTPException(404, str(e))
+    server_log.server_event("project_restore", project=p["id"], name=p["name"], from_trash=name)
+    return p
+
+
+@app.delete("/api/trash/{name}")
+def purge_project(name: str):
+    """Delete one trashed project for good (the page asks first)."""
+    try:
+        projects.purge(name)
+    except StoreError as e:
+        raise HTTPException(404, str(e))
+    server_log.server_event("project_purge", trash=name)
+    return {"ok": True}
+
+
+@app.delete("/api/trash")
+def empty_trash():
+    """Delete every trashed project for good (the page asks first)."""
+    names = [t["dir"] for t in projects.trash()]
+    for n in names:
+        projects.purge(n)
+    server_log.server_event("trash_empty", n=len(names))
+    return {"ok": True, "deleted": len(names)}
 
 
 @app.post("/api/projects/{pid}/open")

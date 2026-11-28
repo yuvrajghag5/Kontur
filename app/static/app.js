@@ -464,7 +464,14 @@ async function finishProposal(how) {
   ev("ai_accept", { how, n_points: pr.points.length, n_negative: pr.labels.filter(v => v === 0).length,
                     box: !!pr.box, score: pr.score, n_vertices: pr.polygon.length,
                     ms_since_first_prompt: Date.now() - pr.firstAt });
-  await createAnnotation("polygon", pr.polygon, "sam", pr.classId);
+  if (projectKind() === "boxes") await createAnnotation("box", polyBox(pr.polygon), "sam", pr.classId);
+  else await createAnnotation("polygon", pr.polygon, "sam", pr.classId);
+}
+
+// The tightest box around an outline (an AI box in a box project).
+function polyBox(poly) {
+  const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+  return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
 }
 
 // A plain click or a drag: start a new object, after saving the previous one.
@@ -504,7 +511,8 @@ function drawProposal(px) {
   if (!pr) return;
   const col = colourOf(pr.classId);
   if (pr.polygon) {
-    shapePath("polygon", pr.polygon);
+    // a box project previews the box that will be saved; an outline project the outline
+    shapePath(projectKind() === "boxes" ? "box" : "polygon", projectKind() === "boxes" ? polyBox(pr.polygon) : pr.polygon);
     ctx.fillStyle = col + "40"; ctx.fill();
     ctx.setLineDash([7 * px, 4 * px]); ctx.lineDashOffset = antsOffset(px, 11);
     ctx.lineWidth = 2.5 * px; ctx.strokeStyle = "#fff"; ctx.stroke();
@@ -598,7 +606,9 @@ async function acceptSug(s, how) {
   if (S.sugHover === s) S.sugHover = null;
   renderSugs(); draw();
   let poly = null;
-  try { poly = (await api("POST", "/api/ai/segment", { image_id: id, box: s.box })).polygon; } catch (_) {}
+  if (projectKind() !== "boxes") {                       // a box project keeps the detector's box
+    try { poly = (await api("POST", "/api/ai/segment", { image_id: id, box: s.box })).polygon; } catch (_) {}
+  }
   if (S.imageId !== id) { toast("photo changed before the outline came back; suggestion not saved", true); return; }
   ev("sug_accept", { how, model: S.sugMeta && S.sugMeta.model, cls: s.class_id, score: s.score, guess: !!s.guess, outlined: !!poly });
   if (poly) await createAnnotation("polygon", poly, "yolo+sam", s.class_id);
@@ -890,8 +900,26 @@ window.addEventListener("keydown", async e => {
 });
 window.addEventListener("keyup", e => { if (e.key === " ") spaceDown = false; });
 
+// ---- the project's type decides the tools: a box project never shows the outline
+// tool and vice versa, so the toolbar only offers what this project needs.
+const projectKind = () => (S.project && S.project.kind) || "mixed";
+const TOOLS = { boxes: ["select", "box", "ai"], outlines: ["select", "polygon", "ai"],
+                mixed: ["select", "box", "polygon", "ai"] };
+const drawTool = () => projectKind() === "outlines" ? "polygon" : "box";   // the hand-drawing tool
+
+function applyProjectKind() {
+  const kind = projectKind(), allowed = TOOLS[kind] || TOOLS.mixed;
+  document.querySelectorAll("#tools button").forEach(b => b.hidden = !allowed.includes(b.dataset.tool));
+  $("aiBtn").firstChild.textContent = kind === "boxes" ? "AI box" : "AI outline";
+  $("aiBtn").title = kind === "boxes"
+    ? "AI box (A, assisted mode): click an object, or drag around it; the AI finds it and saves its box"
+    : "AI outline (A, assisted mode): click an object, or drag around it; the AI draws its outline";
+  if (!allowed.includes(S.tool)) setTool(drawTool());
+}
+
 function setTool(t) {
   if (t === "ai" && S.mode !== "assisted") return;
+  if (!(TOOLS[projectKind()] || TOOLS.mixed).includes(t)) return;     // not a tool of this project type
   if (S.draft) cancelDraft();
   if (S.proposal && t !== "ai") discardProposal();
   S.tool = t;
@@ -1191,7 +1219,7 @@ function applyMode() {
   $("sugOff").style.display = on ? "none" : "";
   $("sugOn").style.display = on ? "" : "none";
   if (!on) {
-    if (S.tool === "ai") setTool("box");
+    if (S.tool === "ai") setTool(drawTool());
     S.ai = "off"; S.aiNote = "";
     clearSugs();
   } else {
@@ -1375,11 +1403,13 @@ const EXPORT_FORMATS = [
 const EXPORT_PREF = "kontur.export";
 
 function loadExportPref() {
-  try { return JSON.parse(localStorage.getItem(EXPORT_PREF)) || null; } catch (_) { return null; }
+  try { return JSON.parse(localStorage.getItem(`${EXPORT_PREF}.${projectKind()}`)) || null; } catch (_) { return null; }
 }
 function saveExportPref(p) {
-  try { localStorage.setItem(EXPORT_PREF, JSON.stringify(p)); } catch (_) {}
+  try { localStorage.setItem(`${EXPORT_PREF}.${projectKind()}`, JSON.stringify(p)); } catch (_) {}
 }
+// what fits each project type when nothing was chosen before
+const EXPORT_DEFAULT = { boxes: ["coco", "yolo_det"], outlines: ["coco", "yolo_seg"], mixed: ["coco", "yolo_det"] };
 
 function exportChoice() {
   return {
@@ -1409,7 +1439,7 @@ function refreshExport() {
 
 function openExport() {
   if (!S.images.length) { toast("add photos first, then export their labels", true); return; }
-  const pref = loadExportPref() || { formats: ["coco", "yolo_det"], images: true, only_labelled: false };
+  const pref = loadExportPref() || { formats: EXPORT_DEFAULT[projectKind()] || EXPORT_DEFAULT.mixed, images: true, only_labelled: false };
   $("exFormats").innerHTML = EXPORT_FORMATS.map((f, i) => `
     <label class="exf${f.view ? " view" : ""}" style="--i:${i}">
       <input type="checkbox" id="ex_${f.key}" ${pref.formats.includes(f.key) ? "checked" : ""}>
@@ -1470,7 +1500,7 @@ function resetWorkspace() {
   renderImageList(); renderAnnList(); renderSugs(); draw();
 }
 
-async function showHome() {
+async function showHome(view = "home") {
   if (S.projectId !== null) {
     resetWorkspace();
     ev("project_leave", { project: S.projectId });
@@ -1481,8 +1511,10 @@ async function showHome() {
   // models' warm-up; the home page closes it so nothing is logged into it
   try { await api("POST", "/api/projects/close"); } catch (_) {}
   document.body.classList.add("at-home");
-  document.title = "Projects · Kontur";
-  await renderHome();
+  document.body.classList.toggle("at-trash", view === "trash");
+  document.querySelectorAll(".topnav a").forEach(a => a.classList.toggle("on", a.dataset.nav === view));
+  document.title = view === "trash" ? "Trash · Kontur" : "Projects · Kontur";
+  if (view === "trash") await renderTrash(); else await renderHome();
 }
 
 async function enterProject(pid) {
@@ -1499,11 +1531,12 @@ async function enterProject(pid) {
   S.projectId = pid; S.project = st.project;
   S.classes = st.classes; S.images = st.images;
   S.classId = S.classes[0] ? S.classes[0].id : null;
-  document.body.classList.remove("at-home");
+  document.body.classList.remove("at-home", "at-trash");
   $("projName").textContent = st.project.name;
   document.title = `${st.project.name} · Kontur`;
-  ev("project_open", { project: pid, n_images: S.images.length, n_classes: S.classes.length });
+  ev("project_open", { project: pid, n_images: S.images.length, n_classes: S.classes.length, kind: projectKind() });
   resizeCanvas(); fit();
+  applyProjectKind();                              // only the tools this project's type needs
   applyMode();
   await refreshCoverage();
   renderImageList(); renderAnnList(); renderSugs(); draw();
@@ -1513,7 +1546,8 @@ async function enterProject(pid) {
 
 function route() {
   const m = location.hash.match(/^#\/p\/(\d+)/);
-  return m ? enterProject(+m[1]) : showHome();
+  if (m) return enterProject(+m[1]);
+  return showHome(location.hash.startsWith("#/trash") ? "trash" : "home");
 }
 window.addEventListener("hashchange", route);
 
@@ -1550,7 +1584,7 @@ function projectCard(p, n) {
         ${pct === 100 ? `<span class="done">all labelled</span>` : ""}
       </div>
       <div class="bd">
-        <div class="nm">${esc(p.name)}</div>
+        <div class="nm">${esc(p.name)}${p.kind !== "mixed" ? `<span class="kind-badge">${p.kind}</span>` : ""}</div>
         <div class="meta"><b>${p.n_labelled}</b>/${p.n_images} photos labelled · <b>${p.n_annotations}</b> labels</div>
         <div class="bar" title="${pct}% of photos have at least one label"><i style="width:${pct}%"></i></div>
         <div class="cls">${cls}</div>
@@ -1571,6 +1605,7 @@ async function renderHome() {
     <button type="button" class="proj new" id="newProjCard" style="--i:0">
       <span class="plus" aria-hidden="true">+</span><b>New project</b><span>name it, choose classes, add photos</span>
     </button>` + homeProjects.map((p, n) => projectCard(p, n + 1)).join("");
+  updateTrashCount();
   sizeAnts();
 }
 
@@ -1624,10 +1659,71 @@ async function deleteProject(pid) {
   } catch (err) { toast(err.message, true, 4000); await renderHome(); }
 }
 
+// ---- the trash: deleted projects, restore or delete for good
+
+let trashItems = [];
+
+async function updateTrashCount() {
+  try { trashItems = (await api("GET", "/api/trash")).items; } catch (_) { trashItems = []; }
+  $("trashCount").textContent = trashItems.length || "";
+}
+
+const when = ts => new Date(ts * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+async function renderTrash() {
+  await updateTrashCount();
+  $("emptyTrashBtn").disabled = !trashItems.length;
+  $("trashList").innerHTML = trashItems.length ? trashItems.map((t, n) => `
+    <div class="trow" style="--i:${n}" data-dir="${esc(t.dir)}">
+      <div>
+        <div class="tn">${esc(t.name)}${t.kind !== "mixed" ? `<span class="kind-badge">${esc(t.kind)}</span>` : ""}</div>
+        <div class="tm">deleted ${when(t.deleted_at)} · ${t.n_images ?? "?"} images · ${t.n_annotations ?? "?"} labels · ${t.size_mb} MB</div>
+      </div>
+      <div class="ta">
+        <button type="button" data-restore="${esc(t.dir)}" title="Put this project back on the Projects page">Restore</button>
+        <button type="button" class="danger" data-purge="${esc(t.dir)}" title="Remove its images and labels from the disk">Delete forever</button>
+      </div>
+    </div>`).join("")
+    : `<p class="trash-empty">The trash is empty. Projects you delete wait here until you restore them or delete them for good.</p>`;
+}
+
+$("trashList").addEventListener("click", async e => {
+  const restore = e.target.dataset.restore, purge = e.target.dataset.purge;
+  const t = trashItems.find(x => x.dir === (restore || purge));
+  if (!t) return;
+  const row = e.target.closest(".trow");
+  if (restore) {
+    try {
+      const p = await api("POST", `/api/trash/${encodeURIComponent(t.dir)}/restore`);
+      toast(`"${p.name}" restored to Projects`);
+    } catch (err) { toast(err.message, true, 4000); }
+  } else {
+    if (!confirm(`Delete "${t.name}" forever?\n\n${t.n_images ?? "?"} images and ${t.n_annotations ?? "?"} labels (${t.size_mb} MB) ` +
+                 `will be removed from the disk. This cannot be undone.`)) return;
+    if (row) { row.classList.add("leaving"); await new Promise(r => setTimeout(r, reduceMotion() ? 0 : 250)); }
+    try { await api("DELETE", `/api/trash/${encodeURIComponent(t.dir)}`); toast(`"${t.name}" deleted forever`); }
+    catch (err) { toast(err.message, true, 4000); }
+  }
+  await renderTrash();
+});
+
+$("emptyTrashBtn").onclick = async e => {
+  e.currentTarget.blur();
+  if (!trashItems.length) return;
+  const imgs = trashItems.reduce((a, t) => a + (t.n_images || 0), 0);
+  const mb = trashItems.reduce((a, t) => a + t.size_mb, 0).toFixed(1);
+  if (!confirm(`Empty the trash?\n\n${trashItems.length} projects with ${imgs} images (${mb} MB) will be removed ` +
+               `from the disk. This cannot be undone.`)) return;
+  try { const r = await api("DELETE", "/api/trash"); toast(`${r.deleted} projects deleted forever`); }
+  catch (err) { toast(err.message, true, 4000); }
+  await renderTrash();
+};
+
 // ---- step 1 of a new project: its name
 
 function newProjectDialog() {
   $("newProjInp").value = ""; $("newProjErr").textContent = "";
+  document.querySelectorAll('input[name="npKind"]').forEach(r => r.checked = false);
   $("newProj").showModal();
   setTimeout(() => $("newProjInp").focus(), 30);
 }
@@ -1637,11 +1733,13 @@ $("newProjForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("newProjInp").value.trim();
   if (!name) { $("newProjErr").textContent = "Give the project a name."; return; }
+  const kind = (document.querySelector('input[name="npKind"]:checked') || {}).value;
+  if (!kind) { $("newProjErr").textContent = "Choose what you will label: boxes or outlines."; return; }
   try {
-    const p = await api("POST", "/api/projects", { name });
+    const p = await api("POST", "/api/projects", { name, kind });
     $("newProj").close();
     location.hash = `#/p/${p.id}`;                 // -> enterProject -> the class picker opens (step 2)
-  } catch (err) { $("newProjErr").textContent = err.message; }
+  } catch (err) { $("newProjErr").textContent = err.message; renderHome(); }
 });
 
 // ---------------------------------------------------------------- start

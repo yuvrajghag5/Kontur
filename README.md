@@ -31,6 +31,7 @@ photos with the labels drawn on.
 >   Auto is with both kinds of label has not been measured.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
+> - **The evaluation is written,** including the failure cases (`eval/06_failure_cases.py`).
 > - **Next:** finish the report, then record the demo video while labelling and exporting
 >   the dataset (`docs/phase.md`, "Submission checklist").
 >
@@ -53,7 +54,10 @@ photos with the labels drawn on.
 >   of the boxes shown are polyps, so each guess must be checked. Adding a label
 >   YOLO11n knows ("bicycle") gives the same polyp results, but suggestions are
 >   slower.
-> - Details are in `docs/changes.md`, Phase 5 §4 and Phase 5c §4.
+> - **Failure cases:** at 35%, YOLO11n finds 80% of large COCO objects but only 18% of
+>   small ones. Of the 8 wrong AI labels in the effort studies, 7 came from *Accept all*
+>   (as did 43 of all 46 accepted suggestions), and none was changed after it was saved.
+> - Details are in `docs/changes.md`, Phase 5 §4, Phase 5c §4 and Phase 5d.
 
 ## Run it
 
@@ -258,6 +262,7 @@ order:
 | 3 | `02_model_quality` | Model quality on COCO (about 15 min) | 7.1–7.2 |
 | 4 | `03_effort_study` | Effort results: run it with `RUN = "pilot"`, then again with `RUN = "balanced"` | 7.3 |
 | 5 | `05_new_domain_kvasir` | Medical images, best guesses, known and new labels together; can run on its own (it compares with `eval/results/model_quality.json`, which is included) | 7.4–7.5 |
+| 6 | `06_failure_cases.py` | Failure cases: numbers and figures. A script, not a notebook: run `.venv311\Scripts\python.exe eval/06_failure_cases.py`. It runs no model, takes a few seconds, and needs the files from steps 1 and 2 | 7.6 |
 
 - **You do not need to label anything again for notebook 03.** The labels and logs of
   both studies are in `eval/studies/`. Skip its protocol, which explains how they were
@@ -291,6 +296,15 @@ What each notebook does:
    typed label "polyp" on Kvasir-SEG medical images, which no model here was
    trained on. Downloads 46 MB once; about 5–10 min on CPU, plus part F. Results in
    `eval/results/kvasir/`. Part F tests a known and a new label together.
+
+7. `06_failure_cases.py` (a script): **what goes wrong, and how often?** It uses the
+   saved results: objects missed by size, kinds of wrong boxes, poor SAM outlines, and
+   the wrong labels of both effort studies (with how each AI label was accepted). It
+   stops unless its numbers of wrong labels and missed objects match notebook 03. The
+   study data is only read, never changed. The causes of the wrong labels are a
+   judgement from looking at the images: suggested by Claude (AI), reviewed by Yuvraj
+   (who also made the labels) and listed in the script. Results in
+   `eval/results/failures/`.
 
 Results are written to `eval/results/`.
 
@@ -365,7 +379,7 @@ to Ultralytics' published 0.395 AP.
 |---|---|
 | `app/` | The app: Python server (`server.py`, `models.py`, …) and the browser UI (`static/`) |
 | `weights/` | The four pretrained weight files (MobileSAM, YOLO11n, YOLOE-11s, YOLOE's text encoder). Downloaded at first start, not in git |
-| `eval/` | All evaluation: notebooks 01, 01b, 02, 03, 04 (pretrained vs from scratch vs fine-tuned; not run yet) and 05 (new domain), and `evallib.py`; `results/`; `studies/` (the two effort studies); `data/` (downloaded images and annotations, not in git) |
+| `eval/` | All evaluation: notebooks 01, 01b, 02, 03, 04 (pretrained vs from scratch vs fine-tuned; not run yet) and 05 (new domain), the script 06 (failure cases), and `evallib.py`; `results/`; `studies/` (the two effort studies); `data/` (downloaded images and annotations, not in git) |
 | `training/` | Optional, paused: `train_yolo11n_coco.ipynb` trains YOLO11n from scratch and fine-tuned (on a GPU). `trained/` (our weights) and `results/` (the evidence) are empty until a run finishes. See "Training our own YOLO11n" above |
 | `docs/` | Project documents, below |
 | `data/` | Created at run time, not in git: your projects (`projects.json`, `projects/<id>/`, `trash/`) |

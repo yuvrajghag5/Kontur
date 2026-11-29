@@ -211,9 +211,9 @@ AI annotator/                 (the app is called Kontur)
 │   ├── detector_groups.json  make_detector_groups.py   (groups for the picker shortcuts)
 │   └── static/  index.html  app.css  app.js
 ├── weights/                  mobile_sam.pt, yolo11n.pt, yoloe-11s-seg.pt, mobileclip_blt.ts (pretrained, as downloaded; not in git)
-├── eval/                     evallib.py + notebooks 01, 01b, 02, 03, 04 (A vs B vs C; not run yet), 05 (new domain)
+├── eval/                     evallib.py + notebooks 01, 01b, 02, 03, 04 (A vs B vs C; not run yet), 05 (new domain); script 06 (failure cases, from saved results)
 │   ├── data/                 downloaded annotations and images (not in git)
-│   ├── results/              tables and charts the notebooks write (05: kvasir/; 04 will add scratch_vs_pretrained/)
+│   ├── results/              tables and charts the notebooks write (05: kvasir/; 06: failures/; 04 will add scratch_vs_pretrained/)
 │   └── studies/              data_study/ (pilot), data_study2/ (balanced): read by notebook 03; never delete
 ├── training/                 train_yolo11n_coco.ipynb (B from scratch, C fine-tuned, 80 classes; GPU; how to run: README);
 │                             data/ (COCO, not in git); trained/ (our weights) and results/ (evidence)

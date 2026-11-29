@@ -1,0 +1,336 @@
+{
+ "detectors at 35%": {
+  "yolo11n": {
+   "precision": 0.7754629629629629,
+   "recall": 0.4855072463768116,
+   "wrong boxes": 97,
+   "kinds of wrong box": {
+    "right place, wrong class": 12,
+    "right class, but a repeat or a box that does not fit": 41,
+    "no matching COCO object": 44
+   },
+   "found by size": {
+    "small": {
+     "found": 51,
+     "real": 287,
+     "share": 0.17770034843205576
+    },
+    "medium": {
+     "found": 150,
+     "real": 235,
+     "share": 0.6382978723404256
+    },
+    "large": {
+     "found": 134,
+     "real": 168,
+     "share": 0.7976190476190477
+    }
+   }
+  },
+  "yoloe": {
+   "precision": 0.7022727272727273,
+   "recall": 0.44782608695652176,
+   "wrong boxes": 131,
+   "kinds of wrong box": {
+    "no matching COCO object": 74,
+    "right class, but a repeat or a box that does not fit": 43,
+    "right place, wrong class": 14
+   },
+   "found by size": {
+    "small": {
+     "found": 59,
+     "real": 287,
+     "share": 0.20557491289198607
+    },
+    "medium": {
+     "found": 128,
+     "real": 235,
+     "share": 0.5446808510638298
+    },
+    "large": {
+     "found": 122,
+     "real": 168,
+     "share": 0.7261904761904762
+    }
+   }
+  }
+ },
+ "detector figure": {
+  "yolo11n: most missed small objects": {
+   "image": 416451,
+   "missed": 23,
+   "small": 21
+  },
+  "yolo11n: right place, wrong class": {
+   "image": 183965,
+   "said": "bowl",
+   "score": 0.695,
+   "COCO says": "cup"
+  },
+  "yolo11n: no matching COCO object": {
+   "image": 168458,
+   "said": "vase",
+   "score": 0.892,
+   "COCO says": null
+  },
+  "yoloe: most missed small objects": {
+   "image": 416451,
+   "missed": 23,
+   "small": 21
+  },
+  "yoloe: right place, wrong class": {
+   "image": 265518,
+   "said": "pizza",
+   "score": 0.804,
+   "COCO says": "sandwich"
+  },
+  "yoloe: no matching COCO object": {
+   "image": 542625,
+   "said": "stop sign",
+   "score": 0.896,
+   "COCO says": null
+  }
+ },
+ "SAM on COCO": {
+  "objects": 300,
+  "IoU < 0.5 after 1 click": 117,
+  "IoU < 0.5 after 5 clicks": 28,
+  "IoU < 0.5 from a box": 21,
+  "worse after 5 clicks than after 1": 57,
+  "... by more than 0.05 IoU": 23,
+  "size of objects < 0.5 after 5 clicks": {
+   "small": 12,
+   "medium": 11,
+   "large": 5
+  },
+  "objects by size": {
+   "medium": 133,
+   "large": 92,
+   "small": 75
+  }
+ },
+ "SAM on polyps": {
+  "objects": 109,
+  "IoU < 0.5 after 1 click": 73,
+  "IoU < 0.5 after 5 clicks": 9,
+  "IoU < 0.5 from a box": 3,
+  "worse after 5 clicks than after 1": 8,
+  "... by more than 0.05 IoU": 5
+ },
+ "effort studies": {
+  "wrong labels": {
+   "manual": 5,
+   "assisted": 8
+  },
+  "causes (judgement)": {
+   "manual": {
+    "outline does not fit the object": 2,
+    "COCO labels it differently or not at all": 3
+   },
+   "assisted": {
+    "outline does not fit the object": 5,
+    "wrong object": 1,
+    "COCO labels it differently or not at all": 2
+   }
+  },
+  "wrong AI labels, accepted with": {
+   "all": 7,
+   "list": 1
+  },
+  "wrong AI labels changed after they were saved": 0,
+  "missed objects": {
+   "pilot, manual": {
+    "chair (medium)": 2,
+    "person (medium)": 4,
+    "car (medium)": 1
+   },
+   "pilot, assisted": {
+    "person (medium)": 3,
+    "car (large)": 1,
+    "car (medium)": 2,
+    "person (large)": 3
+   },
+   "balanced, manual": {
+    "chair (medium)": 2,
+    "person (medium)": 3,
+    "dog (large)": 1
+   },
+   "balanced, assisted": {
+    "chair (medium)": 2,
+    "car (medium)": 1,
+    "person (medium)": 1
+   }
+  },
+  "every wrong label": [
+   {
+    "study": "pilot",
+    "mode": "manual",
+    "image": "coco_000000255536",
+    "label": "chair",
+    "label id": 9,
+    "drawn by": "hand",
+    "accepted with": null,
+    "YOLOE score": null,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "the right chair, but the gaps between its legs are filled in"
+   },
+   {
+    "study": "pilot",
+    "mode": "assisted",
+    "image": "coco_000000423123",
+    "label": "person",
+    "label id": 34,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.518,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "covers only about a quarter of a person"
+   },
+   {
+    "study": "pilot",
+    "mode": "assisted",
+    "image": "coco_000000423123",
+    "label": "person",
+    "label id": 35,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.37,
+    "changed after it was saved": false,
+    "cause": "wrong object",
+    "what it shows": "mostly covers what COCO labels a backpack"
+   },
+   {
+    "study": "balanced",
+    "mode": "manual",
+    "image": "coco_000000031620",
+    "label": "person",
+    "label id": 1,
+    "drawn by": "hand",
+    "accepted with": null,
+    "YOLOE score": null,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "only the upper part of the person"
+   },
+   {
+    "study": "balanced",
+    "mode": "manual",
+    "image": "coco_000000375278",
+    "label": "person",
+    "label id": 12,
+    "drawn by": "hand",
+    "accepted with": null,
+    "YOLOE score": null,
+    "changed after it was saved": false,
+    "cause": "COCO labels it differently or not at all",
+    "what it shows": "people on magazine covers; COCO labels the magazines as books"
+   },
+   {
+    "study": "balanced",
+    "mode": "manual",
+    "image": "coco_000000375278",
+    "label": "person",
+    "label id": 13,
+    "drawn by": "hand",
+    "accepted with": null,
+    "YOLOE score": null,
+    "changed after it was saved": false,
+    "cause": "COCO labels it differently or not at all",
+    "what it shows": "people on magazine covers; COCO labels the magazines as books"
+   },
+   {
+    "study": "balanced",
+    "mode": "manual",
+    "image": "coco_000000395701",
+    "label": "chair",
+    "label id": 14,
+    "drawn by": "hand",
+    "accepted with": null,
+    "YOLOE score": null,
+    "changed after it was saved": false,
+    "cause": "COCO labels it differently or not at all",
+    "what it shows": "an armchair; COCO labels it as a couch"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000018193",
+    "label": "chair",
+    "label id": 22,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "list",
+    "YOLOE score": 0.719,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "a messy outline across the chair, the person and the table"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000124659",
+    "label": "chair",
+    "label id": 24,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.836,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "the right chair, but the outline misses its back"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000124659",
+    "label": "person",
+    "label id": 26,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.367,
+    "changed after it was saved": false,
+    "cause": "COCO labels it differently or not at all",
+    "what it shows": "a person in a framed photo; COCO does not label them"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000196843",
+    "label": "person",
+    "label id": 33,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.358,
+    "changed after it was saved": false,
+    "cause": "COCO labels it differently or not at all",
+    "what it shows": "a person in a bus window; COCO does not label them"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000314251",
+    "label": "person",
+    "label id": 38,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.656,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "a passenger together with parts of another rider and the motorbike"
+   },
+   {
+    "study": "balanced",
+    "mode": "assisted",
+    "image": "coco_000000314251",
+    "label": "person",
+    "label id": 39,
+    "drawn by": "YOLOE + SAM",
+    "accepted with": "all",
+    "YOLOE score": 0.417,
+    "changed after it was saved": false,
+    "cause": "outline does not fit the object",
+    "what it shows": "two riders and their motorbikes in one outline"
+   }
+  ]
+ }
+}

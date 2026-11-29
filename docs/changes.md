@@ -1849,6 +1849,93 @@ from the browser. Certificate checking was deliberately left on.
 
 ---
 
+# Phase 5d — Failure cases (29 November 2026)
+
+*Written 29 Nov, after the app was final. Claude ran it on the saved results (it runs
+no model and no part of the app); Yuvraj has not run it yet.*
+
+## 1. Initial build
+
+The professor's checklist asks for the evaluation "with failure cases". The report
+mentioned some, but had no section about them.
+
+- **`eval/06_failure_cases.py`** uses the saved results of notebooks 02, 03 and 05, the
+  labels and logs of both effort studies, and COCO's annotations and images. It writes
+  `failure_cases.json` and two figures to `eval/results/failures/`. The study databases
+  are opened so that they cannot change (`immutable=1`).
+- **Report:** new sections 6.5 (method), 6.6 (the version each test used) and 7.6
+  (failure cases), with Tables 8–12 and Figures 9–11. Table 2 now also has F1 and AP by
+  object size. Section 8.2 says how the wrong AI labels were accepted. The development
+  table is now Table 13.
+
+## 2. Issues faced
+
+**(a) One wrong label too many.** A first, quick check found 14 wrong labels, but
+notebook 03 has 13. One chair has an IoU of almost exactly 0.5, the limit. The check
+drew COCO's outlines itself, slightly differently from notebook 03.
+
+**(b) "Wrong" can have several causes.** Some labels follow a different definition from
+COCO, such as an armchair that COCO calls a couch.
+
+**(c) "Worse after five clicks" also counted tiny drops.** 57 of 300 COCO outlines got
+worse (19%), but many of the drops are very small.
+
+**(d) One description was wrong.** A label first described as one rider and a motorbike
+covers two riders. This was seen in the figure.
+
+**(e) One cause was wrong, and one cause name did not fit.** The label in the bus window
+was marked as "unclear", but Yuvraj can see a person there. "It depends on what counts
+as the class" does not fit a real person whom COCO simply did not label.
+
+## 3. How it was solved
+
+**(a)** The script uses COCO's own masks and notebook 03's scoring rules. It stops
+unless its numbers of wrong labels and missed objects match notebook 03 in all four
+halves; they do.
+
+**(b)** Each of the 13 labels was drawn with COCO's outlines and given a cause. This is
+a judgement. Claude suggested the causes from the images, and **Yuvraj reviewed them on
+29 Nov** with a numbered picture of all 13. He answered questions about the four least
+certain ones (labels 7, 9, 11 and 12 in that picture) and did not object to the other
+nine. He also made the labels, so this was not an independent check. All the causes are
+listed in the script.
+
+**(c)** The script also counts drops of more than 0.05: 23 (8%).
+
+**(d)** The description was corrected and the figure made again.
+
+**(e)** That label now has the cause "COCO labels it differently or not at all". This
+name replaces the old one and fits all five labels in the group. The chair in
+`coco_000000124659` is now described more exactly: its outline misses the chair's back.
+The number of wrong labels did not change.
+
+## 4. Results
+
+- **Found at 35%, by size** (small / medium / large; 287 / 235 / 168 objects): YOLO11n
+  18% / 64% / 80%, YOLOE 21% / 54% / 73%.
+- **Wrong boxes** (no matching COCO object / right class, but a repeat or a box that
+  does not fit / right place, wrong class): YOLO11n 44 / 41 / 12 of 97, YOLOE 74 / 43 /
+  14 of 131. COCO does not label every object, so some may be right.
+- **SAM, IoU below 0.5** (after 1 click / after 5 clicks / from a box): 117 / 28 / 21 of
+  300 COCO objects, and 73 / 9 / 3 of 109 polyps. Worse after 5 clicks than after 1:
+  57 (23 by more than 0.05) and 8 (5 by more than 0.05).
+- **Wrong study labels, judged cause:** manual 5 = 2 outline, 3 that COCO labels
+  differently. Assisted 8 = 5 outline, 1 wrong object, 2 that COCO does not label. So 5
+  of the 13 may be acceptable, but all 13 still count as wrong, because every label is
+  scored by the same rule.
+- **How the 8 wrong AI labels were accepted:** 7 with *Accept all*, 1 from the list.
+  YOLOE scored them 36–84%, and none was changed after it was saved. *Accept all* was
+  also used for 43 of all 46 accepted suggestions, so this does not show that it causes
+  more mistakes than accepting them one by one.
+- **Missed objects** (manual / assisted): pilot 7 / 9, balanced 6 / 4.
+- **Polyps with best guesses:** 80 of 109 found (29 missed); 201 of the 281 boxes shown
+  are wrong.
+
+**Limits:** only 13 wrong labels; the causes were judged after the results were known;
+the results do not cover Auto or the final version of the app.
+
+---
+
 # Phase 4h — New-domain fixes: automatic decoys, best guesses (28 November 2026)
 
 *Written 28 Nov after eval/05's results; **run and measured by Yuvraj** the same day
@@ -2766,6 +2853,21 @@ and `phase.md` (6 = report, 7 = satellite).
   more. This update adds Phase 4o (Auto and label colours) and the fixed OpenCV
   version. No log or output shows a fresh install of this version, a second start in
   a fresh copy, or downloading Python 3.11. Next: the evaluation in the report.
+  (Pushed as `3ad5520`.)
+- **29 Nov, later: evaluation written and pushed** (approved by Yuvraj). Report §6–8 are
+  written, with failure cases (Phase 5d). This update adds `eval/06_failure_cases.py`,
+  its results and the updated docs; the app has not changed. Yuvraj reviewed the causes
+  of the 13 wrong labels. The report itself stays out of the repository.
+- **29 Nov: session handover.** Still to do, for Yuvraj and the next session:
+  - **Report:** rewrite §1–5 for any kind of image, add the Kontur-vs-Roboflow table,
+    write the abstract, and update the notes marked "not tested". Add the surname and
+    two screenshots, check the references, and make the final file.
+  - **Last install test:** a fresh copy from GitHub with `KONTUR_DOWNLOAD_PYTHON=1`
+    (downloading Python 3.11, the fixed OpenCV version and a second start).
+  - **Demo video and dataset:** Yuvraj records the video while he labels and exports
+    the dataset, and submits that same export. Keep its project until the grade.
+  - **Yuvraj checks** whether AI help must be declared, and the image terms of COCO and
+    Kvasir-SEG.
 
 ---
 

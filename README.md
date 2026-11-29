@@ -36,9 +36,11 @@ photos with the labels drawn on.
 >   a known and a new label together; the code treats those guesses the same way.
 > - **The evaluation is written,** including the failure cases (`eval/06_failure_cases.py`).
 > - **The report is written** (`docs/report.md`). Its PDF (kept locally) was built
->   again on 29 Nov with the latest corrections. It has not been submitted yet.
-> - **Next:** record the demo video while labelling and exporting
->   the dataset (`docs/phase.md`, "Submission checklist").
+>   again on 29 Nov with the latest corrections and links to the code, dataset and
+>   models. It has not been submitted yet.
+> - **Demo video:** recorded (kept locally, for Moodle). **Dataset:** exported and
+>   [shared on Google Drive](https://drive.google.com/drive/folders/1xDF5nAjzztzUKcuEg29C6LKl2V05P5n1?usp=sharing).
+> - **Next:** the last checks, then submit (`docs/phase.md`, "Submission checklist").
 >
 > **Headline results:**
 > - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.77 after 5;

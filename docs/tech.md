@@ -212,7 +212,7 @@ anyone check the recorded files against the official ones.
 | `mobile_sam.pt` | MobileSAM | 40.7 MB | `6dbb90523a35330f` | Ultralytics assets release |
 | `yolo11n.pt` | YOLO11n, COCO | 5.6 MB | `0ebbc80d4a7680d1` | Ultralytics assets release |
 | `yoloe-11s-seg.pt` | YOLOE-11s | 27.8 MB | `8e439445c87338b7` | Ultralytics assets release |
-| `mobileclip_blt.ts` | MobileCLIP text encoder (for YOLOE) | 600 MB | not recorded | Ultralytics assets release |
+| `mobileclip_blt.ts` | MobileCLIP text encoder (for YOLOE) | 600 MB | `a67804d1b0f07b8b` | Ultralytics assets release |
 
 *Why doesn't the app use our own YOLO11n?* Ultralytics already trained it on COCO
 train2017 (118k images), and the evaluation measures that official model on COCO

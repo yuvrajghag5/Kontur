@@ -5,7 +5,9 @@ M.Sc. Applied Data Science & AI, SRH, 3rd semester, WS 2026/27
 Student: Yuvraj  
 Examiner: Prof. Binh Vu  
 Submitted: 30 November 2026  
-Source code: https://github.com/yuvrajghag5/Kontur
+Source code: https://github.com/yuvrajghag5/Kontur  
+Annotated dataset: https://drive.google.com/drive/folders/1xDF5nAjzztzUKcuEg29C6LKl2V05P5n1?usp=sharing  
+Models (Hugging Face): none of our own; the pretrained models are linked in section 4
 
 ---
 
@@ -321,8 +323,17 @@ much time it saves.
 In our setup, all three pretrained models run **locally on the CPU**, without further
 training. The laptop has an RTX 3050 with 4 GB of memory, but the installed PyTorch only
 uses the CPU. Kontur should also work on laptops without such a card, so we chose small
-models. Missing model files are downloaded; `docs/tech.md` lists the files and the
-recorded fingerprints (none was recorded for YOLOE's text encoder).
+models. Missing model files are downloaded; `docs/tech.md` lists the files and the start of each fingerprint.
+
+**Public model links.** Kontur does not use a model of our own, so there is none to
+share. These public files are exact copies of the ones Kontur uses: their SHA-256
+fingerprints match (checked on 29 November 2026).
+
+- **MobileSAM** (`mobile_sam.pt`): https://huggingface.co/dhkim2810/MobileSAM
+- **YOLO11n** (`yolo11n.pt`): https://huggingface.co/Ultralytics/YOLO11
+- **YOLOE-11s** (`yoloe-11s-seg.pt`): https://huggingface.co/jameslahm/yoloe
+- **All four files**, including YOLOE's text encoder (`mobileclip_blt.ts`; we found no
+  exact copy of it on Hugging Face): https://github.com/ultralytics/assets/releases/tag/v8.4.0
 
 We also prepared an **optional experiment** to train YOLO11n from scratch and to
 fine-tune it. Training was stopped before it finished. The experiment has **no results**

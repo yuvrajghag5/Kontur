@@ -3197,6 +3197,31 @@ and `phase.md` (6 = report, 7 = satellite).
   - **Yuvraj reviewed and approved this version** (29 Nov).
   - **Not done:** submitting the report. Some details are still to be added, so it is
     not ready to submit.
+- **29 Nov, later that evening: public links added to the report, and the PDF built
+  again** (Yuvraj's request; done by Claude). No app code, study data or saved results
+  changed.
+  - **Page 1** links to the code and the annotated dataset (Google Drive). It also says
+    that there is no model of our own and that section 4 has the model links.
+  - **Section 4** links to exact public copies of the pretrained models. All four files
+    in `weights/` have the same SHA-256 as in Ultralytics' v8.4.0 release. The files for
+    MobileSAM, YOLO11n and YOLOE-11s are also the same as those on Hugging Face. No exact
+    copy of YOLOE's text encoder was found there. These checks used published file
+    details; no model was downloaded.
+  - **Correction:** the text encoder's fingerprint was missing. It is now in `tech.md`,
+    and the report no longer says that none was recorded.
+  - **Clickable links:** the local build script now makes web addresses clickable.
+  - **PDF and Word files replaced under the same name** (`Kontur_report`, local only),
+    still **24 pages**. All seven links work. Six pages changed (1, 2, 7, 8, 23 and 24),
+    and each was viewed. The other pages are the same as before. The text, figure,
+    table, reference and contents checks found no problems. The old files are backed up
+    outside the project.
+  - **Dataset check:** the Google Drive folder opens without signing in. Its COCO file
+    is the same as in the export that was checked: 6 images, 9 outlines and 8 classes.
+    The COCO, YOLO, mask and CSV labels match. **Two labels have problems:** one
+    *potted plant* outline covers only the pot, and the other is cut flowers in a vase.
+    The project's log shows no edits to the saved AI outlines, and AI outline was not
+    used. The video was not watched.
+  - **Not done:** Yuvraj has not reviewed the new PDF, and nothing has been submitted.
 
 ---
 

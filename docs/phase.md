@@ -106,12 +106,12 @@ changes are planned. The report describes this version.
 
 | # | What | Status | Still to do |
 |---|---|---|---|
-| 1 | **Report** (Moodle): problem and users, features, architecture, models and any fine-tuning, evaluation with failure cases, limits, references | sections 1–10 written; §1–5 rewritten; Yuvraj said that the earlier version looked good; evaluation written (§6–8), with failure cases (7.6); result-number checks passed; corrected PDF built (29 Nov, 24 pages) and approved by Yuvraj; not ready to submit yet | check the rules on AI help, the file format and the image terms; submit |
+| 1 | **Report** (Moodle): problem and users, features, architecture, models and any fine-tuning, evaluation with failure cases, limits, references | sections 1–10 written; §1–5 rewritten; Yuvraj said that the earlier version looked good; evaluation written (§6–8), with failure cases (7.6); result-number checks passed; corrected PDF built (29 Nov, 24 pages) and approved by Yuvraj; links added and PDF built again the same evening (new version not reviewed by him yet); not submitted yet | check the rules on AI help, the file format and the image terms; submit |
 | 2 | **Source code** (link): README with setup and usage | written | test it with a fresh copy |
 | | ... runs with one command (e.g. `docker compose up`) | works on two Windows computers, with an installed and with a downloaded Python 3.11 (with the fixed OpenCV version); all three models load | use the app and start it a second time on the second laptop; a new clone of the final version. Docker is the professor's example, not a requirement; it would be extra if there is time |
 | | ... scripts to reproduce the evaluation | notebooks 01, 01b, 02, 03 and 05, the script 06 (failure cases), plus the study data; order now in the README | none for these; notebook 04 cannot be reproduced (training not finished) and the report does not use it |
-| 3 | **Demo video** (Moodle): upload, AI-assisted labelling, correction, export | not made | Yuvraj records it after the report, while labelling the dataset (4) |
-| 4 | **Exported annotation** (link): one dataset labelled with Kontur, in a standard format with its images | not made | Yuvraj submits the same export that the video shows; keep its project, and make sure the link opens without his account |
+| 3 | **Demo video** (Moodle): upload, AI-assisted labelling, correction, export | recorded by Yuvraj (29 Nov, local only); not reviewed by Claude | check that it shows an AI label being corrected; upload it to Moodle |
+| 4 | **Exported annotation** (link): one dataset labelled with Kontur, in a standard format with its images | exported (29 Nov: 6 images, 9 outlines) and shared on [Google Drive](https://drive.google.com/drive/folders/1xDF5nAjzztzUKcuEg29C6LKl2V05P5n1?usp=sharing); the folder opens without signing in. Its files are valid, but the check found problems with two potted plant labels (`changes.md`, Phase 6) | decide whether to fix those labels; submit the link and keep the Kontur project |
 
 **Work left, apart from the report and the checklist above** (items 1, 2, 3 and 5 are done)
 

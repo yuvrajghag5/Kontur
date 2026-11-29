@@ -20,9 +20,10 @@ photos with the labels drawn on.
 > - **Own training (optional):** started, then paused; no results yet.
 > - **Requirements:** every technical requirement has a working solution. Limits and
 >   remaining work are in `docs/phase.md`, "Requirements check".
-> - **Starts with one command:** `py -3.11 run.py` (see "Run it").
-> - **Not confirmed yet:** a fresh install. `run.py` works in the main project folder,
->   where the packages and models were already installed.
+> - **Starts with one command, with any Python from 3.8:** `python run.py` (see "Run
+>   it"). It sets up its own Python 3.11.
+> - **Not tested yet:** this version of `run.py`, and a fresh install. An earlier
+>   version, which needed Python 3.11, worked in the main project folder.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
 > - **Next:** confirm a fresh install, label and export a dataset, record the demo video and
@@ -51,9 +52,9 @@ photos with the labels drawn on.
 
 ## Run it
 
-**You need:** [Python 3.11](https://www.python.org/downloads/) (exactly 3.11, the
-version the packages are pinned for) and [Git](https://git-scm.com/downloads) (it
-downloads Kontur and one of its packages).
+**You need:** [Python](https://www.python.org/downloads/) (**any version from 3.8**) and
+[Git](https://git-scm.com/downloads) (it downloads Kontur and one of its packages).
+You do **not** need Python 3.11: `run.py` sets it up.
 
 **1. Download Kontur** (once):
 
@@ -65,31 +66,49 @@ cd Kontur
 **2. Start it with one command:**
 
 ```powershell
-py -3.11 run.py
+python run.py
 ```
+
+(If Windows cannot find `python`, use `py run.py`.)
 
 **3. Open http://127.0.0.1:8000** in your browser. Wait until the terminal says that
 the AI outline and both suggestion models are ready; the manual tools work before
 then. Press **Ctrl+C** in the terminal to stop Kontur.
 
-`run.py` creates a private Python environment (`.venv311`), installs the packages and
-starts Kontur. **The first run needs internet and takes a while:** it installs the
-packages and then downloads the AI models (about 675 MB). Later, the same command just
-starts Kontur, unless `requirements.txt` has changed. If the first run is interrupted,
-run the command again. After setup, the models run on your computer; internet is only
-used for the page's fonts (without it, the page uses system fonts).
+Kontur's packages are pinned for **Python 3.11**, so it always runs in its own Python
+3.11 environment, whatever version you start it with. `run.py`:
 
-On macOS or Linux, use `python3.11 run.py`. **Kontur has only been run on Windows**;
-macOS and Linux are not tested. *`run.py` works on Windows with the packages and
-models already installed; a fresh install is not confirmed yet.*
+1. **finds Python 3.11** (64-bit) on your computer. If there is none, it downloads a
+   private copy into the `.setup` folder with [uv](https://docs.astral.sh/uv/). Your own
+   Python versions are not changed;
+2. **creates the environment** `.venv311` with it;
+3. **installs `requirements.txt`** inside that environment;
+4. **starts Kontur** inside it. You do not need to activate it yourself.
+
+`run.py` only works **inside the complete Kontur folder** from step 1. It never downloads
+Kontur itself: on its own, for example in an empty folder, it stops before it creates
+or downloads anything. During step 3, "Cloning ... ultralytics/CLIP" is one of the
+packages (YOLOE uses it), not Kontur.
+
+**The first run needs internet and takes a while:** it installs the packages and then
+downloads the AI models (about 675 MB). Later, the same command just starts Kontur,
+unless `requirements.txt` has changed. If a run is interrupted, run the command again.
+After setup, the models run on your computer; internet is only used for the page's
+fonts (without it, the page uses system fonts).
+
+On macOS or Linux, use `python3 run.py`. **Kontur has only been run on Windows**; macOS
+and Linux are not tested. *This version of `run.py`, including downloading Python 3.11,
+and a fresh install are not tested yet.*
 
 | Problem | What to do |
 |---|---|
-| "Setting it up needs Python 3.11" | Install Python 3.11, then use `py -3.11 run.py`, not `python run.py` |
+| "The setup needs Python 3.8 or newer" | Install any newer Python, then run the command again |
+| Python 3.11 could not be downloaded or the environment could not be created | Check the internet connection, then run the command again. If it still fails, install 64-bit Python 3.11 yourself; `run.py` will find it |
+| "run.py only works inside the complete Kontur folder" | Clone the whole repository (step 1) and run `run.py` inside its folder |
 | "Git is needed" | Install Git, open a new terminal, then run the command again |
 | The packages could not be installed | Check the internet connection, then run the command again |
-| Port 8000 is already in use | Run `py -3.11 run.py --port 8001`, then open http://127.0.0.1:8001 |
-| The Python environment does not work | Delete the `.venv311` folder, then run the command again. Projects are not affected; they are in `data/` |
+| Port 8000 is already in use | Run `python run.py --port 8001`, then open http://127.0.0.1:8001 |
+| ".venv311 does not work with 64-bit Python 3.11" | Nothing to do: `run.py` renames it to `.venv311-old-<time>` and makes a new one. You can delete the old folder later. Projects are not affected; they are in `data/` |
 
 ### Where your data is
 
@@ -110,7 +129,7 @@ first run:
 For tests, use a separate data folder so real labels and the log stay clean:
 
 ```powershell
-py -3.11 run.py --data C:\temp\annotator-test --port 8001
+python run.py --data C:\temp\annotator-test --port 8001
 ```
 
 ## Using it
@@ -161,7 +180,7 @@ py -3.11 run.py --data C:\temp\annotator-test --port 8001
   The full guide is in [docs/GUIDE.md](docs/GUIDE.md). The model loads in the
   background when the server starts. If `weights/mobile_sam.pt` (about 40 MB) is
   missing, the first start downloads it there. To try SAM 2.1-tiny instead, run
-  `py -3.11 run.py --sam sam2.1_t.pt`.
+  `python run.py --sam sam2.1_t.pt`.
 - **Suggestions (assisted mode):** a detector proposes boxes named with your
   classes, drawn dashed in yellow.
   - Choose the detector in the Suggestions panel: **YOLO11n** (80 COCO classes,
@@ -340,7 +359,8 @@ to Ultralytics' published 0.395 AP.
 | `training/` | Optional, paused: `train_yolo11n_coco.ipynb` trains YOLO11n from scratch and fine-tuned (on a GPU). `trained/` (our weights) and `results/` (the evidence) are empty until a run finishes. See "Training our own YOLO11n" above |
 | `docs/` | Project documents, below |
 | `data/` | Created at run time, not in git: your projects (`projects.json`, `projects/<id>/`, `trash/`) |
-| `run.py` | Sets up and starts Kontur with one command |
+| `run.py` | Sets up Python 3.11 and the packages, and starts Kontur, with one command |
+| `.venv311/`, `.setup/` | Created by `run.py`, not in git: Kontur's Python environment, and the downloaded Python 3.11 and uv (only if needed) |
 | `requirements.txt` | Python dependencies |
 
 The exam report (`report/`) and the October satellite labeller
@@ -361,7 +381,8 @@ and are **not part of this repository**.
 ## Credits
 
 Libraries in use: FastAPI, Uvicorn, Pillow, Pydantic, OpenCV, PyTorch, and
-Ultralytics (AGPL-3.0) for model loading.
+Ultralytics (AGPL-3.0) for model loading. Setup tool: uv by Astral (MIT or
+Apache-2.0), used only when Python 3.11 has to be downloaded.
 
 Pretrained models, **used as downloaded** in the app (the files in `weights/` are
 Ultralytics' official downloads from 17 Nov 2026; fingerprints in `docs/tech.md`,

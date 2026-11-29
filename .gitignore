@@ -10,6 +10,8 @@ report/
 # Python environment and caches
 .venv311/
 .venv*/
+# Python 3.11 and uv, if run.py had to download them
+/.setup/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/

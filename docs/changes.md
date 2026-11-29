@@ -2285,8 +2285,9 @@ file as the cause, but does not prove it, because Kontur was restarted too.
 
 # Phase 4n — One-command start (29 November 2026)
 
-*Written 29 Nov; **run by Yuvraj** the same day: it works (§4). A fresh install is not
-confirmed.*
+*Written 29 Nov. **The first version worked** in the main project (§4). **The second
+version (§5) works with any Python from 3.8; it is syntax-checked, but not run yet.** A
+fresh install is not tested. Sections 1–4 describe the first version.*
 
 ## 1. Initial build
 
@@ -2359,10 +2360,66 @@ show a run in the **main project folder**:
 - The server started, and MobileSAM, YOLO11n and YOLOE all loaded by 10:34:35.
 
 **Not confirmed: a fresh install.** The packages and models were already in that folder,
-so this run did not have to create the environment or download the models. No fresh
-copy was found in the usual folders checked; one may have been elsewhere or deleted.
-The errors `run.py` handles (the wrong Python version, missing Git, an interrupted
-install) and stopping it with Ctrl+C are not recorded as tested either.
+so this run did not have to create the environment or download the models. Yuvraj later
+confirmed that he had only tested it there. Missing Git, an interrupted install and
+Ctrl+C are not recorded as tested either.
+
+## 5. Second version: any Python version (29 November 2026)
+
+**What happened.** Yuvraj then got this message: "Setting it up needs Python 3.11, but
+this is Python 3.14". The check worked as designed, but the design was not good enough:
+a new user with another Python would have to install 3.11 first. Yuvraj asked that
+`run.py` always create a Python 3.11 environment, whatever version the user has, and
+install `requirements.txt` in it.
+
+**What changed:**
+
+1. **Any Python from 3.8 can start `run.py`.** It only runs the setup; Kontur always
+   runs with Python 3.11.
+2. **It finds a 64-bit Python 3.11:** the one running the script, `py -3.11` or
+   `python3.11`. It must be able to create environments.
+3. **If there is none, it downloads a private copy.** `run.py` installs uv 0.13.7 in
+   its own small environment (`.setup/uv`). uv then downloads Python 3.11 into
+   `.setup/python` and creates `.venv311` with pip. It is told to use only its own
+   download, and not to change the Windows registry or PATH. `.setup/` is ignored by
+   Git.
+4. **The packages are installed inside `.venv311`**, and Kontur runs with its Python.
+   Activating the environment is not needed.
+
+**Issues found while designing it** (nothing was run):
+
+- **Python's `venv` cannot change the version:** Python 3.14 can only create a 3.14
+  environment. So a tool that can download 3.11 was needed.
+- **A broken or wrong `.venv311`** (for example, copied, moved, half-made or made with
+  another version) stopped the first version. Now it is renamed to
+  `.venv311-old-<time>` and a new one is made. The script never deletes it.
+- **32-bit Python 3.11 would fail later**, because PyTorch has no version for it. Both
+  Python and the environment are now checked for 64-bit.
+- **Other Python settings** (`PYTHONPATH`, `PYTHONHOME`) could mix in another version's
+  packages. They are removed for every command the script runs, including the server.
+  The Windows launcher is also told not to install Python by itself.
+- **Testing the download** on a computer that has Python 3.11: setting
+  `KONTUR_DOWNLOAD_PYTHON=1` makes the script ignore the installed one when it creates
+  the environment.
+
+**`run.py` must never download Kontur** (Yuvraj, 29 Nov). He noticed that, in an empty
+folder, `run.py` seemed to clone Kontur. He will share the repository link, not the
+`run.py` file, and does not want this.
+
+- **Checked:** neither version of `run.py` contains a clone command or the Kontur link.
+  The message was probably pip's "Cloning https://github.com/ultralytics/CLIP.git": CLIP
+  is a package in `requirements.txt` that YOLOE uses. His test folder was not found, so
+  this is not confirmed.
+- **Real problem found:** in an empty folder, `run.py` would create the environment
+  (and perhaps download Python), and only then fail because `requirements.txt` is
+  missing.
+- **Fixed:** `check_project` now looks for `requirements.txt`, `app/server.py` and
+  `app/static/index.html`. If one is missing, the script stops with a clear message
+  before it creates or downloads anything. A short note now explains the CLIP message.
+
+**Not tested:** everything in this version, including this check. Whether uv 0.13.7
+accepts these options has not been checked by running it. macOS and Linux are not
+tested.
 
 ---
 

@@ -13,7 +13,7 @@ is written down next to the choice.
 | Layer | Choice | Phase | State |
 |---|---|---|---|
 | Language | Python 3.11 (`.venv311`) | all | in code |
-| Start | `run.py`, using only Python's own library | 4n | in use; fresh install not confirmed |
+| Start | `run.py`, using only Python's own library; uv 0.13.7 downloads Python 3.11 if it is missing | 4n | this version not run yet |
 | Web back end | FastAPI + Uvicorn | 1 | in code |
 | Front end | Plain HTML + JavaScript + Canvas 2D, no framework, no build step | 1 | in code |
 | Storage | SQLite (Python standard library) + image files on disk | 1 | in code |
@@ -33,20 +33,36 @@ is written down next to the choice.
 
 The machine's default Python is 3.14, for which PyTorch has no CUDA build. 3.11 has
 the widest library support. This was found on several earlier projects on this
-machine.
+machine. Users do not have to install 3.11 themselves: `run.py` sets it up (next
+section).
 
 ## One command: a start script, not Docker
 
 The submission must "run with one command (e.g. docker compose up)", so Docker is an
-example, not a rule. `py -3.11 run.py` creates the environment, installs the packages
-and starts Kontur. It uses only Python's own library, because it runs before anything is
-installed.
+example, not a rule. `python run.py` works with any Python from 3.8. It always creates a
+Python 3.11 environment, installs the packages in it and starts Kontur there. It uses
+only Python's own library, because it runs before anything is installed.
+
+**Python 3.11 without installing it: uv.** Python's own `venv` can only make an
+environment for the version that runs it, so Python 3.14 cannot make a 3.11 one. The
+script first looks for a 64-bit Python 3.11 (PyTorch has no 32-bit version). If there is
+none, uv downloads one into the project folder, without changing the computer's own
+Python versions. *Why uv:* it is a small package that pip can install, it does not need
+administrator rights, and it can both download Python and create the environment. *Not
+Conda:* it would have to be installed first. uv is fixed at version 0.13.7, so a new
+release cannot change the setup; on 29 Nov it was over three weeks old. It is only used
+if Python 3.11 is missing.
+
+**The environment is not "activated".** Activating only makes a terminal use the
+environment's Python. `run.py` runs that Python directly, which does the same job and
+does not depend on the terminal.
 
 *Why not Docker:* the server accepts connections only from the same computer
 (127.0.0.1), so it would need a change to work in a container. Docker would also need
 its own image, storage for projects and models, and long builds to test, one day before
-the deadline. *Trade-off:* the user needs Python 3.11 and Git, and only Windows has been
-used; Docker would depend less on the computer. It is possible future work.
+the deadline. *Trade-off:* the user needs some Python (3.8 or newer) and Git, and only
+Windows has been used; Docker would depend less on the computer. It is possible future
+work.
 
 ## FastAPI
 

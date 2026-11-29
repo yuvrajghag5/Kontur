@@ -2542,6 +2542,73 @@ start. **Not tested:** a fresh install with this line. Other packages that
 small differences in Polars (and its runtime package), `ultralytics-platform` and
 `ultralytics-thop`.
 
+## 7. Python blocked on a second laptop (29 November 2026)
+
+**What happened.** Yuvraj tested `run.py` on a second Windows laptop without a usable
+Python 3.11. uv was installed and downloaded Python 3.11.18, but Kontur did not start:
+
+- **Run 1:** the downloaded Python stopped with `0xC0E90002`. Windows describes this
+  code as "An Application Control policy has blocked this file". The cause is probably
+  Smart App Control, but this has not been checked on that laptop.
+- **Runs 2 and 3:** uv created `.venv311`, but `run.py`'s check of its Python failed. The
+  cause is probably the same, but this is **not confirmed**: `run.py` hid the error and
+  wrongly suggested checking the internet connection.
+
+**What changed (only `run.py`; requested by Yuvraj):**
+
+1. **On Windows, `run.py` now downloads the official 64-bit Python 3.11.9** (by the
+   Python Software Foundation, from nuget.org) instead of uv's Python. Before unpacking
+   it into `.setup/python-3.11.9`, it checks the SHA-512 published by nuget.org. This
+   Python then creates `.venv311`. macOS and Linux still use uv. An installed Python 3.11
+   is still used first.
+2. **The real error is shown.** If Windows reports one of two known codes for a blocked
+   program, the message says so. It advises against turning Windows security off. The
+   check now waits up to 3 minutes instead of 1.
+3. **An environment without pip is made again.** Otherwise, a block while pip is being
+   added could leave an environment that fails on every later run.
+
+**Why this Python:** on Yuvraj's computer, the installed Python 3.11.9 has valid Python
+Software Foundation signatures on `python.exe`, `python311.dll` and the `python.exe`
+used for environments. In nuget.org's file list, these files have exactly the same
+sizes. The package also has `venv` and `ensurepip`. **The package was not downloaded, so
+its own signatures have not been checked.**
+
+**Limits:** this does not bypass Windows security, which may still block this Python.
+Many package files are not signed (for example, all eight NumPy files checked), so
+Windows could block them too.
+
+**Checked:** the syntax, and all changes by reading them. **Not tested:** the new
+`run.py` has not been run, either here or on the second laptop. The README, the report
+and the other documents still describe the download with uv, and some say that it is
+not tested. They have not been updated yet. *(Both were done later that day: see §8.)*
+
+## 8. The new version works on the second laptop (29 November 2026)
+
+The new `run.py` was pushed as `f6df469` (only this file; approved by Yuvraj). He then
+shared the output of a run on the same laptop, in the existing `kontur` folder:
+
+- **The block is confirmed.** The `.venv311` made by uv could not be used: "[WinError
+  4551] An Application Control policy has blocked this file". This makes a block very
+  likely as the cause of runs 2 and 3 too, although their own errors were hidden. Which
+  Windows setting blocked it (for example, Smart App Control) was not checked.
+- **The new messages work:** `run.py` showed this reason, kept the old environment
+  under another name and made a new one.
+- **The official Python 3.11.9 was downloaded** and passed the SHA-512 check (otherwise
+  `run.py` would have stopped). It created `.venv311`, and Windows did not block it.
+- **All packages were installed**, with both OpenCV packages at 5.0.0.93.
+- **Kontur started with 0 projects, and all three models were downloaded and loaded:**
+  MobileSAM in 35.5 s, YOLO11n in 1.7 s and YOLOE in 21.9 s (each shown as "loaded in";
+  one run on an AMD Ryzen 3 CPU).
+
+**Not shown in the output:** using the app (including an AI outline or suggestions), a
+second start, and a new clone from GitHub. It also does not show how the new `run.py` got
+onto the laptop. One laptop does not show that other computers will not block Python or a
+package. The PyTorch warning about `torch.jit.load` did not stop YOLOE from loading.
+
+**Updated after this test** (text only): the README, `phase.md`, `tech.md`,
+`architecture.md`, and the report (2.1, 8.4 and the software list, in both copies). The
+PDF and Word files have not been built again.
+
 ---
 
 # Phase 4o — Auto detector, and a different colour for every label (29 November 2026)
@@ -3014,6 +3081,30 @@ and `phase.md` (6 = report, 7 = satellite).
   did not change. The README and `architecture.md` now list it. **Still to check:** the
   terms of the bus photo in Figure 2 (it shows people's faces and is new on GitHub), and
   the COCO and Kvasir-SEG image terms.
+- **29 Nov: correction, the balanced study without the revisit rule** (Yuvraj's
+  request). No app, study data or result file changed. This corrects the entries above
+  about the re-run of notebook 03 (28 Nov), report §6–10 and the abstract (both 29 Nov).
+  Their text is kept as it was.
+
+  | Assisted half, without the rule | Before (wrong) | Correct |
+  |---|---|---|
+  | Sum of the image times | 309.9 s | **279.9 s** |
+  | Time per found object | 19.4 s | **17.5 s** |
+  | Speed-up | 1.1× | **1.2×** (1.217) |
+  | Images with 30 s too much | five | **four** (ids 16–19) |
+
+  - **Cause:** the balanced study's log starts with two `image_leave` events for image 20
+    from the pilot's browser session (`4lrvfoei`). Without the rule, the gap between them
+    and the first real visit to image 20 adds 30 s. This is not a revisit.
+  - **Unchanged:** with the rule, the sum is still 159.9 s, with 10.0 s per found object
+    and a speed-up of **2.1×**. The log still supports the rule, because 279.9 s is more
+    than the 161 s that passed. The manual half does not change.
+  - **Where:** the abstract and sections 7.3, 8.4 and 10.1 in `report/report.md` and
+    `docs/report.md`, and the README. Section 7.3 also says that the two events are left
+    out. If only the rule is removed from the code, the sum is still 309.9 s.
+  - **Checked:** the numbers were calculated again from the log by a separate read-only
+    script. The existing check scripts do not cover them.
+  - **Not done:** the PDF and Word files still have the wrong numbers.
 
 ---
 

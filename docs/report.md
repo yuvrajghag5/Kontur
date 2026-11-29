@@ -20,7 +20,7 @@ decides what to save and can export the labels in standard formats.
 We tested the models on COCO photos and, as a new domain, on medical images of polyps.
 MobileSAM's mean IoU rose from 0.57 after one click to 0.77 after five on COCO, and from
 0.36 to 0.81 on polyps. In our main labelling study, AI assistance reduced the actions
-per found object by about 90%. It was also 2.1× faster per found object, but only 1.1×
+per found object by about 90%. It was also 2.1× faster per found object, but only 1.2×
 without a timing rule that we added after seeing the data. More objects were found (80%
 against 71%), but the outlines were slightly less exact (IoU 0.78 against 0.82), and
 there were more wrong labels (6 against 4). The study was small, manual labelling always
@@ -78,9 +78,9 @@ Mistakes are still possible, especially when many suggestions are accepted at on
 
 One command, `python run.py`, sets up Kontur the first time and starts its server. The
 user then opens the app in a browser. The script is written to start with any Python
-from version 3.8 and to set up a separate Python 3.11. Downloading Python 3.11
-automatically has not been tested (8.4). The first run needs the internet for the
-packages and models.
+from version 3.8 and to set up a separate Python 3.11. If Python 3.11 is missing on
+Windows, it downloads the official version; this worked on a second laptop (8.4). The
+first run needs the internet for the packages and models.
 
 The **Projects page** (Figure 1) is the first page. Below its introduction, it shows each
 project's images, labels and progress. The **workspace** (Figure 2) has the images on the
@@ -594,12 +594,13 @@ found object (lower is better) and outline IoU (higher is better).*
 **Balanced study (main result).**
 - **Time:** assisted labelling took 10.0 s per found object instead of 21.3 s, which is
   **2.1× faster** (1.9× per required object).
-- **This depends on the rule for revisited images.** Without it, five assisted images
-  each get 30 s of time spent away from them, and assisted labelling is only **1.1×
-  faster** (19.4 s per found object). We added the rule after seeing the data, but the
+- **This depends on the rule for revisited images.** Without it, four assisted images
+  each get 30 s of time spent away from them, and assisted labelling is only **1.2×
+  faster** (17.5 s per found object). We added the rule after seeing the data, but the
   log's clock supports it. The assisted part lasted **161 s**. With the rule, the image
-  times add up to 160 s; without it, they add up to **310 s**, more time than passed. The
-  rule does not change the manual half.
+  times add up to 160 s; without it, they add up to **280 s**, more time than passed. The
+  rule does not change the manual half. The numbers without the rule leave out two
+  leftover events from the pilot's browser session, which would wrongly add another 30 s.
 - **Actions:** 3.9 per found object instead of 40.4, about **90% fewer**. Of the 63
   assisted actions, 49 were clicks used to draw missed objects by hand on two images.
 - **Quality:** more objects were found (80% against 71%, so 16 of 20 against 15 of 21),
@@ -875,7 +876,7 @@ The later second search adds time again.
   not (person: 8 manual, 4 assisted). Each study had only 20 images, and we did not run
   significance tests. One or two objects can change the percentages noticeably.
 - **Some rules were chosen after seeing the data.** The revisit rule changes the speed-up
-  from 1.1× to 2.1×. The log supports it, but rules should be fixed before a study.
+  from 1.2× to 2.1×. The log supports it, but rules should be fixed before a study.
 - **The app has changed since** (6.6). The studies used the class picker, but say nothing
   about the effect of features added later.
 
@@ -919,10 +920,14 @@ The later second search adds time again.
   with known and new labels together, but the code skips those guesses in the same way.
 - **COCO's 80 names are stored in one data file.** It only groups optional shortcuts;
   users' labels do not depend on it.
-- **The fresh install is only partly tested.** On our Windows computer, a fresh copy used
-  the Python 3.11 already there, installed the packages and started. All three models were
-  downloaded and loaded. Downloading Python 3.11 is not tested. Kontur has only been run
-  on Windows.
+- **The installation was tested on only two Windows computers.** On ours, a fresh copy
+  used the Python 3.11 already there. On a second laptop without it, Windows security
+  blocked the Python that an earlier version downloaded with uv. `run.py` now downloads
+  the official Python 3.11.9, which worked there. On both, the packages were installed and all
+  three models loaded. On the second laptop, using the app and a second start were not
+  recorded. Windows security may still block Python or a package on other computers.
+  Kontur has only been run on Windows, so the uv download for macOS and Linux is not
+  tested.
 
 ### 8.5 What this means for users
 
@@ -972,7 +977,7 @@ labels. MobileSAM turns clicks or boxes into outlines, while YOLO11n and YOLOE s
 objects. Users decide what to save and can export it in standard formats.
 
 In our balanced study, AI assistance reduced the number of actions by about 90% and was
-2.1× faster per found object, but only 1.1× without the timing rule added later (7.3).
+2.1× faster per found object, but only 1.2× without the timing rule added later (7.3).
 The study was small, its only participant had built the tool, and manual labelling always
 came first. The outlines were also slightly less exact, and there were more wrong labels.
 On medical images, SAM worked well with a box or several clicks, but YOLOE's confidence
@@ -1061,5 +1066,6 @@ Modeling (MMM) 2020.
 **Software and fonts.** FastAPI and Uvicorn (MIT / BSD), Pydantic (MIT), Pillow
 (MIT-CMU), OpenCV (Apache-2.0), PyTorch (BSD-3), Ultralytics (AGPL-3.0),
 pycocotools (BSD-2), NumPy (BSD-3), pandas (BSD-3), Matplotlib (PSF-based); IBM
-Plex and Big Shoulders Display (SIL Open Font License). Setup tool: uv 0.13.7 by
-Astral (MIT or Apache-2.0), only used to download Python 3.11 if it is missing.
+Plex and Big Shoulders Display (SIL Open Font License). Setup, only if Python 3.11 is
+missing: on Windows, the official Python 3.11.9 package (PSF licence); elsewhere, uv
+0.13.7 by Astral (MIT or Apache-2.0).

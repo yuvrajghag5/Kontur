@@ -13,7 +13,7 @@ is written down next to the choice.
 | Layer | Choice | Phase | State |
 |---|---|---|---|
 | Language | Python 3.11 (`.venv311`) | all | in code |
-| Start | `run.py`, using only Python's own library; uv 0.13.7 downloads Python 3.11 if it is missing | 4n | in use; the uv download is not tested |
+| Start | `run.py`, using only Python's own library; if Python 3.11 is missing, it downloads the official 3.11.9 package (Windows) or uses uv 0.13.7 (macOS, Linux) | 4n | in use; the Windows download works on a second laptop; uv on macOS and Linux is not tested |
 | Web back end | FastAPI + Uvicorn | 1 | in code |
 | Front end | Plain HTML + JavaScript + Canvas 2D, no framework, no build step | 1 | in code |
 | Storage | SQLite (Python standard library) + image files on disk | 1 | in code |
@@ -43,15 +43,24 @@ example, not a rule. `python run.py` works with any Python from 3.8. It always c
 Python 3.11 environment, installs the packages in it and starts Kontur there. It uses
 only Python's own library, because it runs before anything is installed.
 
-**Python 3.11 without installing it: uv.** Python's own `venv` can only make an
+**Python 3.11 without installing it.** Python's own `venv` can only make an
 environment for the version that runs it, so Python 3.14 cannot make a 3.11 one. The
 script first looks for a 64-bit Python 3.11 (PyTorch has no 32-bit version). If there is
-none, uv downloads one into the project folder, without changing the computer's own
-Python versions. *Why uv:* it is a small package that pip can install, it does not need
-administrator rights, and it can both download Python and create the environment. *Not
-Conda:* it would have to be installed first. uv is fixed at version 0.13.7, so a new
-release cannot change the setup; on 29 Nov it was over three weeks old. It is only used
-if Python 3.11 is missing.
+none, it downloads one into the project folder, without changing the computer's own
+Python versions:
+
+- **Windows: the official Python 3.11.9** (by the Python Software Foundation, from
+  nuget.org). It needs no installation or administrator rights and can create
+  environments. The version is fixed, and its SHA-512 is checked before it is unpacked.
+  *Why not uv here:* on a second laptop, Windows security blocked uv's Python. The
+  official one worked there (`changes.md` 4n §7–8), but other computers may block it
+  or a package.
+- **macOS and Linux: uv** (not tested). It is a small package that pip can install, it
+  does not need administrator rights, and it can both download Python and create the
+  environment. It is fixed at version 0.13.7, so a new release cannot change the setup;
+  on 29 Nov it was over three weeks old.
+
+*Not Conda:* it would have to be installed first.
 
 **The environment is not "activated".** Activating only makes a terminal use the
 environment's Python. `run.py` runs that Python directly, which does the same job and

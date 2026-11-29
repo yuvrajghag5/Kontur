@@ -25,8 +25,11 @@ photos with the labels drawn on.
 >   it"). It sets up its own Python 3.11.
 > - **Fresh install (29 Nov, Windows):** `run.py` found the installed Python 3.11,
 >   installed the packages and started Kontur, and all three AI models loaded.
->   **Not tested yet:** downloading Python 3.11, and a fresh install with the fixed
->   OpenCV version.
+> - **Second Windows laptop, without Python 3.11 (29 Nov):** Windows security blocked
+>   the Python that an earlier version of `run.py` downloaded. The new version downloads
+>   the official Python 3.11.9. With it, the packages (with the fixed OpenCV version)
+>   were installed, Kontur started and all three models loaded. **Not recorded there:**
+>   using the app and a second start.
 > - **Auto and the label colours work in the app test** (29 Nov, Phase 4o). How accurate
 >   Auto is with both kinds of label has not been measured.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
@@ -46,8 +49,8 @@ photos with the labels drawn on.
 > - **Limits of the effort studies:** one person (who also built Kontur), 20 images
 >   each, and manual always first, so practice may make the assisted speed-up look
 >   too large. The 2.1× also depends on a timing rule added after seeing the data
->   (1.1× without it). The log's clock supports the rule: without it, the image times
->   add up to 310 s, but the assisted part lasted only 161 s (`docs/changes.md`,
+>   (1.2× without it). The log's clock supports the rule: without it, the image times
+>   add up to 280 s, but the assisted part lasted only 161 s (`docs/changes.md`,
 >   Phase 6).
 > - **New domain (Kvasir-SEG polyps):** SAM 0.81 after 5 clicks, 0.85 from a box;
 >   with best guesses, suggestions find 73% of polyps (before: none shown; measured
@@ -64,7 +67,8 @@ photos with the labels drawn on.
 
 **You need:** [Python](https://www.python.org/downloads/) (**any version from 3.8**) and
 [Git](https://git-scm.com/downloads) (it downloads Kontur and one of its packages).
-You do **not** need Python 3.11: `run.py` sets it up.
+You do **not** need to install Python 3.11: `run.py` sets it up. (On some computers,
+Windows security may block it; see the table below.)
 
 **1. Download Kontur** (once):
 
@@ -89,7 +93,8 @@ Kontur's packages are pinned for **Python 3.11**, so it always runs in its own P
 3.11 environment, whatever version you start it with. `run.py`:
 
 1. **finds Python 3.11** (64-bit) on your computer. If there is none, it downloads a
-   private copy into the `.setup` folder with [uv](https://docs.astral.sh/uv/). Your own
+   private copy into the `.setup` folder: on Windows the official Python 3.11.9 from
+   nuget.org, elsewhere with [uv](https://docs.astral.sh/uv/). Your own
    Python versions are not changed;
 2. **creates the environment** `.venv311` with it;
 3. **installs `requirements.txt`** inside that environment;
@@ -107,18 +112,20 @@ After setup, the models run on your computer; internet is only used for the page
 fonts (without it, the page uses system fonts).
 
 On macOS or Linux, use `python3 run.py`. **Kontur has only been run on Windows**; macOS
-and Linux are not tested. *A fresh install on Windows worked and loaded all three
-models, using an installed Python 3.11. Downloading Python 3.11 is not tested yet.*
+and Linux are not tested. *The installation worked and loaded all three models on two
+Windows computers: one with Python 3.11 already installed, and one where `run.py`
+downloaded it.*
 
 | Problem | What to do |
 |---|---|
 | "The setup needs Python 3.8 or newer" | Install any newer Python, then run the command again |
-| Python 3.11 could not be downloaded or the environment could not be created | Check the internet connection, then run the command again. If it still fails, install 64-bit Python 3.11 yourself; `run.py` will find it |
+| "Windows security ... blocked it" or "An Application Control policy has blocked this file" | This is not an internet problem. First make sure that you have the newest version of Kontur: older versions downloaded a different Python. If it is still blocked, use another computer; on a work or school computer, ask its IT team. Please do not turn Windows security off for Kontur |
+| Python 3.11 could not be downloaded or unpacked, or the environment could not be created (and it was not blocked) | Check the internet connection, then run the command again. If it still fails, install 64-bit Python 3.11 yourself; `run.py` will find it |
 | "run.py only works inside the complete Kontur folder" | Clone the whole repository (step 1) and run `run.py` inside its folder |
 | "Git is needed" | Install Git, open a new terminal, then run the command again |
 | The packages could not be installed | Check the internet connection, then run the command again |
 | Port 8000 is already in use | Run `python run.py --port 8001`, then open http://127.0.0.1:8001 |
-| ".venv311 does not work with 64-bit Python 3.11" | Nothing to do: `run.py` renames it to `.venv311-old-<time>` and makes a new one. You can delete the old folder later. Projects are not affected; they are in `data/` |
+| ".venv311 cannot be used" | Usually nothing to do (the message gives the reason): `run.py` renames it to `.venv311-old-<time>` and makes a new one. You can delete the old folder later. Projects are not affected; they are in `data/` |
 
 ### Where your data is
 
@@ -385,7 +392,7 @@ to Ultralytics' published 0.395 AP.
 | `docs/` | Project documents, below |
 | `data/` | Created at run time, not in git: your projects (`projects.json`, `projects/<id>/`, `trash/`) |
 | `run.py` | Sets up Python 3.11 and the packages, and starts Kontur, with one command |
-| `.venv311/`, `.setup/` | Created by `run.py`, not in git: Kontur's Python environment, and the downloaded Python 3.11 and uv (only if needed) |
+| `.venv311/`, `.setup/` | Created by `run.py`, not in git: Kontur's Python environment, and the downloaded Python 3.11 (only if needed; uv too on macOS and Linux) |
 | `requirements.txt` | Python dependencies |
 
 The report is in `docs/report.md`. Its Word and PDF files (`report/`) have personal
@@ -408,8 +415,9 @@ repository**.
 ## Credits
 
 Libraries in use: FastAPI, Uvicorn, Pillow, Pydantic, OpenCV, PyTorch, and
-Ultralytics (AGPL-3.0) for model loading. Setup tool: uv by Astral (MIT or
-Apache-2.0), used only when Python 3.11 has to be downloaded.
+Ultralytics (AGPL-3.0) for model loading. Setup, only if Python 3.11 is missing: on
+Windows, the official Python 3.11.9 package (PSF licence); elsewhere, uv by Astral (MIT
+or Apache-2.0).
 
 Pretrained models, **used as downloaded** in the app (the files in `weights/` are
 Ultralytics' official downloads from 17 Nov 2026; fingerprints in `docs/tech.md`,

@@ -70,7 +70,8 @@ folders) are `mixed` and show Edit, Box, Outline and AI outline.
 
 **One project is open at a time.** `POST /api/projects/{id}/open` swaps the
 server's `store` and `log` to that folder; the models stay loaded. While none is
-open, project routes answer 409. Every browser call carries `X-Project`; a
+open, project routes answer 409. While a project is open, the browser's calls carry
+`X-Project`, except event-log uploads, image display and export downloads. A
 middleware refuses calls naming a project that is no longer open, because image
 ids restart at 1 in each project.
 

@@ -136,10 +136,11 @@ want different formats, so the user ticks the ones they need (Phase 4f):
 
 - **COCO JSON** is the standard for detection and instance segmentation. It is
   loadable by `pycocotools`, which Phase 5 also uses.
-- **YOLO detection** and **YOLO segmentation** are each a complete Ultralytics
-  dataset (`images/`, `labels/`, `data.yaml`). They are separate because
+- **YOLO detection** and **YOLO segmentation** each have their own `images/` (if
+  images are included), `labels/` and `data.yaml`. They are separate because
   Ultralytics finds labels by swapping `images/` for `labels/`; one shared folder
-  would always serve the boxes.
+  would always serve the boxes. Both use the same images for training and
+  validation, so users must split them first.
 - **Pascal VOC XML** serves older detectors and TensorFlow Object Detection.
 - **PNG masks** suit semantic segmentation.
 - **CSV** suits spreadsheets and quick analysis.

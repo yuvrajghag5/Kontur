@@ -2716,6 +2716,39 @@ prove that it is right.
 
 ---
 
+# Small UI change — a + button in the class box (29 November 2026)
+
+*Written 29 Nov. **Yuvraj tested it in the app and confirmed that it works.** He did not
+list the cases he tested.*
+
+## 1. Initial build
+
+Requested by Yuvraj: the **Find or add a class** box now has a small **+** at its right
+end. It adds the typed class and selects it. If the box is empty, **+** puts the cursor
+in it. Only `index.html`, `app.css` and `app.js` (in `app/static/`) changed.
+
+## 2. Issues faced
+
+**(a) Enter can pick a class instead of adding one.** If only one class matches the
+typed text, Enter picks it. If **+** did the same, typing "pine" would pick
+*pineapple*, and "pine" could not be added.
+
+**(b) A double click** could try to add the same class twice and show an error.
+
+## 3. How it was solved
+
+**(a)** **+** only picks a class with exactly the same name (upper and lower case do not
+matter). Otherwise, it adds the typed text. **Enter works as before.** The **+** is not
+a submit button, so pressing Enter does not use it.
+
+**(b)** While a class is being added, **+** is switched off, and Enter in the box is
+ignored too.
+
+**Checked outside the app:** the JavaScript syntax, and how the button looks on a
+separate sample page with a copy of the app's styles.
+
+---
+
 # Phase 6 — Report and submission
 
 ## 1. Initial build
@@ -3105,6 +3138,65 @@ and `phase.md` (6 = report, 7 = satellite).
   - **Checked:** the numbers were calculated again from the log by a separate read-only
     script. The existing check scripts do not cover them.
   - **Not done:** the PDF and Word files still have the wrong numbers.
+
+- **29 Nov, evening: report corrected, new Figure 3, and the PDF built again** (Yuvraj's
+  request, for commit `ba055fe`). No app code, study data, saved results or notebook
+  code changed.
+  - **Report (both copies):** 19 text replacements and the additions below. The GitHub
+    link is on page 1.
+    - **Two findings from the saved study logs:** without the revisit rule, the pilot is
+      **2.9×** faster (8.4 s per found object), not 3.6×. **AI outline was not used in
+      either study.** The assisted labels were accepted suggestions and, in the balanced
+      study, some objects drawn by hand. The main result (2.1×, and 1.2× without the
+      rule) did not change.
+    - **How the app works:** 2.2 now explains how the AI fits in, and when unsaved work
+      is lost. 3.4 and 3.6 say when suggestions on the image react to the mouse: only
+      with the AI tool selected. The panel's buttons work with any tool. 5.2 says which
+      requests are not checked by project number.
+    - **Limits and rules:** labels are matched by name, outline points cannot be added
+      or deleted, and the YOLO exports use the same images for training and validation.
+      7.6 now gives the rule for Table 9, which matches `eval/06_failure_cases.py`.
+    - **Captions and software:** the captions of Figures 1 and 2 explain "nothing is
+      saved until you accept it" and "0 found". The software list has eight more
+      libraries. Their licences come from the installed packages.
+  - **Figure 3** is now a picture (`figure3_architecture.png`, the same file in both
+    figures folders) instead of a text diagram. It shows the AI tool and suggestion
+    paths, the difference between Boxes and Outlines projects, and export. Every arrow
+    was checked against the code. Its text is 9.2 pt in the PDF.
+  - **Other files:** the README, GUIDE, `architecture.md` and `tech.md` now match the
+    report. The README also says that the AGPL licence does not cover the third-party
+    images. In notebook 02, one sentence no longer calls the YOLOE test zero-shot. The
+    notebook was not run; its code, outputs and execution counts are unchanged.
+  - **Mistake while editing:** the first build did not have the new "How the AI fits in"
+    text. An earlier change had moved a line break, so the editing script did not find
+    where to add it and did not stop. This was seen when the pages were viewed. The text
+    was added to both copies, and every replacement and addition was checked again.
+  - **Layout:** the next build had a page that was 36% empty. The list that starts with
+    "AI labels mostly failed" was moved before Figure 11 in both copies. One layout
+    rebuild was needed. Apart from the last page, the emptiest page is now 32% empty
+    (page 8).
+  - **PDF and Word files replaced under the same name** (`Kontur_report`, local only):
+    **24 pages**. The old PDF's wrong numbers without the rule (1.1×, 310 s, 19.4 s and
+    five images) and its old text about downloading Python are corrected. A backup of
+    both old files is kept outside the project until Yuvraj approves the new report.
+  - **Checked:** all 24 pages were viewed, and no pictures are missing. All the text of
+    `report.md` is in the PDF, the old mistakes are not, and the contents list matches.
+    Figures 1–11, Tables 1–13, references [1]–[17] and the section links are fine. Only
+    the student line differs between the two report copies (apart from Markdown layout).
+    The final PDF was checked again after the replacement: its page images are the same
+    as in the version that was viewed.
+  - **Check scripts:** all 45 table rows match. The only warnings are the known false
+    alarms (`0.78`, `0.85`, two reworded sentences, and API routes "in docs, not in
+    code"). The study databases and logs still match their earlier fingerprints.
+  - **Drafts:** all four draft files (Word and PDF of `Kontur_report_DRAFT` and
+    `Kontur_report_DRAFT_2`) are in the Recycle Bin, and so are the two temporary
+    `Kontur_report_new` files. `Kontur_report_DRAFT.docx` was in use at first. Yuvraj
+    agreed to end the hidden copy of Word, process 114712. Its ID, name and start time
+    were checked again, and only that process was ended. The draft could then be moved.
+    Word's small lock file for it (`~$ntur_report_DRAFT.docx`) is still there.
+  - **Yuvraj reviewed and approved this version** (29 Nov).
+  - **Not done:** submitting the report. Some details are still to be added, so it is
+    not ready to submit.
 
 ---
 

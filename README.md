@@ -35,7 +35,8 @@ photos with the labels drawn on.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
 > - **The evaluation is written,** including the failure cases (`eval/06_failure_cases.py`).
-> - **The report is written** (`docs/report.md`).
+> - **The report is written** (`docs/report.md`). Its PDF (kept locally) was built
+>   again on 29 Nov with the latest corrections. It has not been submitted yet.
 > - **Next:** record the demo video while labelling and exporting
 >   the dataset (`docs/phase.md`, "Submission checklist").
 >
@@ -45,7 +46,10 @@ photos with the labels drawn on.
 > - **Effort, balanced study:** assisted labelling **2.1× faster per object** with
 >   **~90% fewer actions** (3.9 vs 40.4) and more objects found (80% vs 71%), at
 >   slightly lower outline IoU (0.78 vs 0.82).
-> - **Effort, pilot:** 3.6× faster, but fewer objects found (65% vs 77%).
+> - **Effort, pilot:** 3.6× faster (2.9× without the timing rule below), but fewer
+>   objects found (65% vs 77%).
+> - **AI outline was not used in either study:** the assisted labels were accepted
+>   suggestions and, in the balanced study, some objects drawn by hand.
 > - **Limits of the effort studies:** one person (who also built Kontur), 20 images
 >   each, and manual always first, so practice may make the assisted speed-up look
 >   too large. The 2.1× also depends on a timing rule added after seeing the data
@@ -207,9 +211,11 @@ python run.py --data C:\temp\annotator-test --port 8001
     run and their results are shown together, which takes longer. The panel says
     which model looked for which labels, and a badge (`11n` or `E`) on each
     suggestion shows which one found it.
-  - Click a suggestion to accept it. A Boxes project saves the detector's box;
-    in other projects SAM turns it into an outline. Right-click a suggestion to
-    reject it.
+  - With the AI tool selected (**A**), click a suggestion on the image to accept it.
+    A Boxes project saves the detector's box; in other projects SAM turns it into an
+    outline. Right-click a suggestion to reject it, unless a proposal is open: then
+    right-click removes part of the proposal. The buttons in the Suggestions panel
+    work with any tool.
   - **S** suggests again; **Shift+Enter** accepts all of them (never the guesses).
   - The slider sets the lowest confidence shown.
   - **Best guesses for your own labels:** for a label no detector was trained on
@@ -237,8 +243,9 @@ python run.py --data C:\temp\annotator-test --port 8001
   - The AI only ever suggests your classes. Objects it sees outside them are
     listed as "ignored", with a button to add them.
 - **Classes:** as many as you like. **1–9, 0** pick the first ten. **/** finds or
-  adds any class by name. A near-duplicate annotation of the same class triggers
-  a warning.
+  adds any class by name. The **+** in that box adds exactly what you typed, or
+  picks the class if it already exists. A near-duplicate annotation of the same
+  class triggers a warning.
 - **Export:** the Export button opens a dialog. Tick the formats you need,
   and you get one zip with just those:
   - **COCO JSON** `coco/annotations.json`: boxes and outlines
@@ -410,7 +417,7 @@ repository**.
 | `architecture.md` | How the pieces fit: components, data flow, files, API |
 | `tech.md` | Every technology choice with its reason, what was not used, the model weights |
 | `changes.md` | Build log: what was built, what broke, how it was fixed |
-| `report.md` | The exam report (its screenshots are in `figures/`) |
+| `report.md` | The exam report (its screenshots and architecture diagram are in `figures/`) |
 
 ## Credits
 
@@ -446,6 +453,9 @@ Datasets:
 
 Kontur is released under the **GNU AGPL-3.0** (see `LICENSE`), the same licence as
 Ultralytics, which it uses to load and train its models.
+
+The AGPL licence covers Kontur's code, not the COCO, Kvasir-SEG or other third-party
+images in this repository. Those images remain under their owners' terms.
 
 UI typefaces: IBM Plex Sans, Sans Condensed and Mono, and Big Shoulders Display
 (SIL Open Font License),

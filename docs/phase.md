@@ -55,7 +55,7 @@ save compared with labelling by hand.
 | 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused, no results**: data on the data lab (RTX A6000); runs stopped 27 Nov before finishing, checkpoints kept there; optional now (COCO-only side experiment) |
 | 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app with the Phase 4h fixes; part E = example pictures; part F = a known and a new label together | **done**: A–E run 28 Nov (results: `changes.md` Phase 5c §4 and 4h §4); all re-run with part F on 29 Nov: A, B and D quality results unchanged (part F: Phase 4k §5) |
 | 5d. Failure cases | `eval/06_failure_cases.py`: what goes wrong, how often, and pictures; from saved results, without running a model | **done** (29 Nov): matches notebook 03's numbers of wrong labels and missed objects; `changes.md` Phase 5d; report 7.6. Yuvraj has reviewed the judged causes; he has not run the script himself yet |
-| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–10 drafted in `report/report.md`, with the evaluation (§6–8) and failure cases written; §1–5 rewritten for any kind of image; abstract written; references looked up online; 23-page Word and PDF drafts made, with both screenshots (29 Nov; Yuvraj says the report looks good); result-number checks passed; **final PDF made** (29 Nov); the rules on AI help, the file format and the image terms still to be checked (due **Mon 30 Nov 23:59**) |
+| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–10 drafted in `report/report.md`, with the evaluation (§6–8) and failure cases written; §1–5 rewritten for any kind of image; abstract written; references looked up online; 23-page Word and PDF drafts made, with both screenshots (29 Nov; Yuvraj said that this version looked good); result-number checks passed; **PDF built again with the corrections** (29 Nov, 24 pages, local only; replaces the 23-page version), approved by Yuvraj, but not ready to submit yet; the rules on AI help, the file format and the image terms still to be checked (due **Mon 30 Nov 23:59**) |
 | 7. Satellite mode back in (optional) | Archived mode as a second image type | only if time allows |
 
 Archived history: phases 1a–1e (satellite labeller, 22–26 Oct) are in
@@ -75,7 +75,7 @@ Sources: the brief, the exam-project rules email, and the scope email of 28 Nov.
 | At least one model helps during annotation, inside the app | **met** (three models) | 3, 4 |
 | Annotations are saved and can be exported | **met** (saved at once; seven export formats) | 1, 2, 4f |
 | Evidence: model quality **and** effort saved | **met**; small studies with one participant | 5, 5c |
-| Justify features, models and stack | **report in progress** (§1–10 drafted) | 6 |
+| Justify features, models and stack | **written** (§1–10); not submitted yet | 6 |
 
 **The rules**
 
@@ -106,7 +106,7 @@ changes are planned. The report describes this version.
 
 | # | What | Status | Still to do |
 |---|---|---|---|
-| 1 | **Report** (Moodle): problem and users, features, architecture, models and any fine-tuning, evaluation with failure cases, limits, references | sections 1–10 drafted; §1–5 rewritten; Yuvraj says the report looks good; evaluation written (§6–8), with failure cases (7.6); result-number checks passed; final PDF made | check the rules on AI help, the file format and the image terms; submit |
+| 1 | **Report** (Moodle): problem and users, features, architecture, models and any fine-tuning, evaluation with failure cases, limits, references | sections 1–10 written; §1–5 rewritten; Yuvraj said that the earlier version looked good; evaluation written (§6–8), with failure cases (7.6); result-number checks passed; corrected PDF built (29 Nov, 24 pages) and approved by Yuvraj; not ready to submit yet | check the rules on AI help, the file format and the image terms; submit |
 | 2 | **Source code** (link): README with setup and usage | written | test it with a fresh copy |
 | | ... runs with one command (e.g. `docker compose up`) | works on two Windows computers, with an installed and with a downloaded Python 3.11 (with the fixed OpenCV version); all three models load | use the app and start it a second time on the second laptop; a new clone of the final version. Docker is the professor's example, not a requirement; it would be extra if there is time |
 | | ... scripts to reproduce the evaluation | notebooks 01, 01b, 02, 03 and 05, the script 06 (failure cases), plus the study data; order now in the README | none for these; notebook 04 cannot be reproduced (training not finished) and the report does not use it |

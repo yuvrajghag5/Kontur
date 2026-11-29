@@ -60,7 +60,7 @@ click (Shift+click) or take a part away (right-click).
    "loading the AI model" the first time, then "reading this image".
 2. Press **A**, or click **AI outline** (**AI box** in a Boxes project).
 3. Pick the class: **1–9 / 0** for the first ten, or **/** to find or add any
-   class by name. You can also pick it *after* the outline appears and before
+   class by name (type it, then press **Enter** or click **+**). You can also pick it *after* the outline appears and before
    saving; the open outline takes the new class.
 4. **Click on the object.** A dashed outline appears.
 5. Fix it if needed:
@@ -100,9 +100,11 @@ proposes this".
 
 1. In assisted mode, suggestions run when an image opens (switch this off in the
    Suggestions panel), or press **S**.
-2. **Click a suggestion** to accept it. In a Boxes project its box is saved. In
-   other projects SAM outlines the object inside the box, so you get an outline,
-   not just a box. **Right-click** a suggestion to reject it.
+2. Select the AI tool (**A**), then **click a suggestion** on the image to accept
+   it. In a Boxes project its box is saved. In other projects SAM outlines the
+   object inside the box, so you get an outline, not just a box. **Right-click** a
+   suggestion to reject it, unless a proposal is open: then right-click removes
+   part of the proposal. The buttons in the Suggestions panel work with any tool.
 3. **Shift+Enter** accepts every suggestion shown, **except guesses** (below).
 4. The **confidence slider** hides weak guesses. Moving it is instant: the
    detector already returned its suggestions above 15%. It does not change which

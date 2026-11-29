@@ -4,7 +4,8 @@
 M.Sc. Applied Data Science & AI, SRH, 3rd semester, WS 2026/27  
 Student: Yuvraj  
 Examiner: Prof. Binh Vu  
-Submitted: 30 November 2026
+Submitted: 30 November 2026  
+Source code: https://github.com/yuvrajghag5/Kontur
 
 ---
 
@@ -23,8 +24,8 @@ MobileSAM's mean IoU rose from 0.57 after one click to 0.77 after five on COCO, 
 per found object by about 90%. It was also 2.1× faster per found object, but only 1.2×
 without a timing rule that we added after seeing the data. More objects were found (80%
 against 71%), but the outlines were slightly less exact (IoU 0.78 against 0.82), and
-there were more wrong labels (6 against 4). The study was small, manual labelling always
-came first, and its only participant had built Kontur.
+there were more wrong labels (6 against 4). The study was small and did not use AI
+outline. Manual labelling always came first, and the only participant had built Kontur.
 
 At the default setting, YOLO11n found 80% of large COCO objects but only 18% of small
 ones. At that setting, YOLOE first showed no polyps. After we added "best guesses", the
@@ -64,7 +65,7 @@ Mistakes are still possible, especially when many suggestions are accepted at on
 | At least one model helps **inside** the app | MobileSAM outlines objects; YOLO11n and YOLOE suggest them | 3.3–3.5 |
 | Evidence of model quality **and** effort saved | Tests on COCO and medical images; timed manual and assisted labelling | 6–8 |
 | Justify features, models and technology | The problem each feature solves, and why we chose each model and technology | 3–5 |
-| Cite pretrained models and libraries; run models in our own code, without hosted AI services | All are cited. The three models run in Kontur's own server; images are not sent to an AI service | 4, 5 |
+| Cite pretrained models and libraries; run models in our own code, without hosted AI services | All are cited. The three models run in Kontur's own server; images are not sent to an AI service | 4, 5, References |
 | Do not fork or wrap an annotation tool | Canvas, editing, storage and export are Kontur's own code | 5 |
 | Work with any image domain | Users choose their own images; special TIFFs are converted. Not every domain was tested, and some file types are not supported | 5.2, 8.4 |
 | Labels defined by the user, not hard-coded | Projects start empty. Optional shortcuts come from YOLO11n's model file; a data file with COCO's names only groups them | 3.5 |
@@ -91,48 +92,53 @@ restored or deleted for good.
 
 ![The Projects page](figures/figure1_projects.png)
 
-*Figure 1: the top of the Projects page. The project list starts below the introduction.*
+*Figure 1: the top of the Projects page. The project list starts below the introduction.
+The page says that nothing is saved until the user accepts it, but starting another
+object with the AI tool also saves the open proposal (3.3).*
 
 ![The workspace in Assisted mode](figures/figure2_workspace.png)
 
-*Figure 2: the workspace of a Boxes project in Assisted mode, after four suggestions were
-accepted. They are now saved as "person" boxes in the label's colour. The panel on the
-right shows that Auto used YOLO11n to look for "person" and ignored the bus, which is not
-one of the project's labels. Photo: sample image from Ultralytics [3].*
+*Figure 2: the workspace of a Boxes project in Assisted mode, after four suggestions
+were accepted. They are now saved as "person" boxes in the label's colour. The panel on
+the right shows that Auto used YOLO11n to look for "person" and ignored the bus, which
+is not one of the project's labels. The panel says "0 found" because its count goes down
+as suggestions are accepted. Photo: sample image from Ultralytics [3].*
 
 ### 2.2 How it is built
 
-```
- Browser (HTML + JavaScript)                     Python server (FastAPI)
- ┌────────────────────────────────┐  HTTP/JSON  ┌────────────────────────────────┐
- │ Projects and Trash pages       │ ──────────▶ │ projects.py  one folder each   │
- │ workspace: canvas, tools,      │ ◀────────── │ store.py     SQLite + images   │
- │   zoom/pan, undo, panels       │             │ export.py    seven formats     │
- │ event log → /api/events        │             │ events.py    interaction log   │
- └────────────────────────────────┘             │ models.py    MobileSAM, YOLO11n│
-                                                │              and YOLOE, 1 lock │
-                                                └────────────────────────────────┘
-                                                      │
-                                   data/projects/<id>/: annotator.db, images/, logs/
-```
-*Figure 3: Kontur's architecture. The browser draws; the server stores the labels and
-runs the models.*
+![Kontur's architecture, with its AI tool and suggestion paths](figures/figure3_architecture.png)
+
+*Figure 3: Kontur's architecture and the two ways the AI helps. All models run in Kontur's own server.*
 
 When a shape is finished, accepted or changed, the server saves it at once. Saved labels
 are still there after the browser is closed, but an unfinished shape or unsaved AI
-proposal is lost. The models run behind the app's own API, so they are part of the app,
-not a separate script.
+proposal is lost. Both are also lost if the user changes image or switches to another
+tool. The models run behind the app's own API, so they are part of the app, not a
+separate script.
+
+**How the AI fits in.** The browser does not run any models. It uses Kontur's own API:
+
+- **AI outline / AI box:** opening an image in Assisted mode prepares it for MobileSAM
+  (`/api/ai/prepare`). Each click or box goes to `/api/ai/segment`. MobileSAM makes a
+  mask, and OpenCV turns it into an outline. The browser shows this outline, or the
+  smallest box around it in a Boxes project, as an unsaved proposal.
+- **Suggestions:** `/api/ai/detect` runs YOLO11n, YOLOE or both and returns boxes. When
+  the user accepts one, a Boxes project saves the box. An Outlines project first sends
+  the box to `/api/ai/segment`, then saves the outline (or the box if SAM cannot make
+  an outline).
+
+Labels are saved in SQLite through `/api/annotations`. Export reads them from there.
 
 ### 2.3 Example: one project, start to finish
 
 This is an example, not a measured result. The user creates an **Outlines** project with
 the labels *cup*, *keyboard* and *stapler*, adds a folder of images and switches to
 Assisted mode. **Auto** uses YOLO11n for *cup* and *keyboard*, and YOLOE for *stapler*.
-The user checks and accepts the correct boxes, including one stapler guess, and rejects
-a wrong guess. MobileSAM turns the accepted boxes into outlines. For a cup that was
-missed, the user presses **A**, clicks it, adds its handle with **Shift+click** and saves
-it with **Enter**. The user then corrects one outline in **Edit** mode and exports the
-dataset as COCO JSON with its images.
+The user presses **A**, checks and accepts the correct boxes, including one stapler
+guess, and rejects a wrong guess. MobileSAM turns the accepted boxes into outlines. For
+a cup that was missed, the user clicks it, adds its handle with **Shift+click** and
+saves it with **Enter**. The user then corrects one outline in **Edit** mode and exports
+the dataset as COCO JSON with its images.
 
 ---
 
@@ -192,12 +198,15 @@ takes back the last click (or the box).
 **Problem.** With AI outline, the user still has to find every object.
 
 **Solution.** In Assisted mode, a detector looks for the project's labels when an image
-opens, unless the user switches this off. Normal suggestions are dashed yellow boxes with
-a score. Clicking one accepts it, and right-clicking rejects it. In an Outlines project,
-SAM turns an accepted box into an outline; if it cannot, the box is saved. A Boxes
-project saves the detector's box. **Accept all** accepts every normal suggestion shown,
-but never best guesses. The confidence slider (35% by default) only filters suggestions
-the model has already found, starting at 15%. It does not change the guesses.
+opens, unless the user switches this off. Normal suggestions are dashed yellow boxes
+with a score. With the AI tool selected (**A**), clicking one on the image accepts it.
+Right-clicking rejects it, unless a proposal is open: then it removes part of the
+proposal. The buttons in the Suggestions panel work with any tool. In an Outlines
+project, SAM turns an accepted box into an outline; if it cannot, the box is saved. A
+Boxes project saves the detector's box. **Accept all** accepts every normal suggestion
+shown, but never best guesses. The confidence slider (35% by default) only filters
+suggestions the model has already found, starting at 15%. It does not change the
+guesses.
 
 By default, **Auto** chooses a model for each label and shows which one it used:
 
@@ -257,10 +266,12 @@ backpack (8.2).
 **Solution.** Normal suggestions are yellow with a moving dashed edge; guesses have a
 dotted edge and the word "guess". An unsaved AI outline or box has a **moving white
 dashed edge** and a light fill in its label's colour. Saved labels use their label's
-colour, and their edges do not move. Under the mouse, a suggestion's edge becomes solid
-and stops moving. Movement also stops if the operating system is set to reduce motion.
-**Why:** users should see what is not saved yet. We added the moving edges *after* both
-studies and have **not tested whether they make users check more carefully**.
+colour, and their edges do not move. With the AI tool selected, the edge of the
+suggestion under the mouse becomes solid and stops moving. The same happens when the
+mouse is over a suggestion in the panel. Movement also stops if the operating system is
+set to reduce motion. **Why:** users should see what is not saved yet. We added the
+moving edges *after* both studies and have **not tested whether they make users check
+more carefully**.
 
 ### 3.7 Export
 
@@ -277,10 +288,11 @@ included by default:
 | Images with labels drawn | Pictures for checking, **not for training** |
 
 **Why:** the training formats keep labels separate from the images. Otherwise, a model
-could learn the drawn lines instead of the objects. Each YOLO format is a separate,
-complete dataset when the images are included, because Ultralytics replaces `images/`
-with `labels/` to find an image's labels. An earlier export used another folder for
-outlines, so Ultralytics would not have found them.
+could learn the drawn lines instead of the objects. Each YOLO format has its own images
+and labels when the images are included, because Ultralytics replaces `images/` with
+`labels/` to find an image's labels. Both YOLO formats use the same images for training
+and validation, so users must split them first (8.4). An earlier export used another
+folder for outlines, so Ultralytics would not have found them.
 
 ### 3.8 The interaction log
 
@@ -381,6 +393,7 @@ training data for overlap with COCO, so we do not call its COCO result zero-shot
 - **Projects:** image numbers start at 1 in every project. Requests for project data
   therefore include the project number, and the server refuses them if that project is
   no longer open. This helps prevent a late AI answer from reaching the wrong project.
+  Event-log uploads, image display and export downloads are not checked this way.
 - **Images:** Kontur applies EXIF rotation and stores JPEG uploads as JPEG and other
   images as PNG. CMYK and LAB TIFFs become RGB, and 32-bit images are scaled to 8-bit
   grey, so users should keep their originals. 16-bit grey images are unchanged and may
@@ -454,10 +467,13 @@ and the outlines are compared with the true ones.
 
 **Task.** One participant, the author and developer of Kontur, outlined every *person,
 car, bicycle, dog* and *chair* of at least 32×32 pixels. Manual mode (10 images) always
-came first. Assisted mode used YOLOE on 10 other images. The **pilot** used random images
-and had very different class mixes. The **balanced study**, our main study, used four
-images per class (two per half) and at most five objects to label per image. The number
-of objects per class still differed between its halves.
+came first. Assisted mode used YOLOE on 10 other images. The **pilot** used random
+images and had very different class mixes. The **balanced study**, our main study, used
+four images per class (two per half) and at most five objects to label per image. The
+number of objects per class still differed between its halves. **AI outline was not used
+in either study.** The assisted labels were accepted YOLOE suggestions that SAM turned
+into outlines. In the balanced study, missed objects on two images were also drawn by
+hand.
 
 **Measures.** An object is **found** if it has a label of the right class with an IoU of
 at least 0.5. Time per found object is the total active time divided by the found
@@ -477,7 +493,7 @@ but some were chosen after the results were known:
 4. Results are also compared by class, because averages hid the different class mixes.
 
 Separately, any pause over 30 s counts as 30 s. **The third rule changes the main result
-a great deal**, so 7.3 also gives the result without it.
+a great deal**, so 7.3 also gives both studies' speed-ups without it.
 
 ### 6.4 New domain
 
@@ -608,10 +624,11 @@ found object (lower is better) and outline IoU (higher is better).*
   wrong labels (6 against 4).
 
 **Pilot.** Assisted labelling was **3.6× faster** per found object, but found **fewer
-objects** (65% against 77%). Every assisted label was an accepted suggestion. The class
-mixes make the overall IoU misleading. For *person*, the outlines were about equally good
-(0.82 manual, 0.81 assisted), but assisted labelling found fewer people (14 of 20 against
-17 of 21).
+objects** (65% against 77%). This speed-up also depends on the rule for revisited
+images: without it, the pilot was **2.9× faster** (8.4 s per found object). Every
+assisted label was an accepted suggestion. The class mixes make the overall IoU
+misleading. For *person*, the outlines were about equally good (0.82 manual, 0.81
+assisted), but assisted labelling found fewer people (14 of 20 against 17 of 21).
 
 **Table 4.** Balanced study by class: found / required objects, and mean outline IoU.
 
@@ -728,6 +745,11 @@ finds slightly more small objects than YOLO11n, but fewer medium and large ones.
 | Right class, but a repeat or a box that does not fit | 41 (42%) | 43 (33%) |
 | Right place, wrong class | 12 (12%) | 14 (11%) |
 
+A wrong box is "right class" if its IoU with an object of that class is at least 0.1.
+This is checked first. Otherwise, it is "right place, wrong class" if its IoU with an
+object of another class is at least 0.5. All other wrong boxes have no matching COCO
+object.
+
 ![Detector mistakes on COCO images](../eval/results/failures/detector_failures.png)
 
 *Figure 9: detector mistakes at 35%. Left: for both models, the same image has the most
@@ -778,15 +800,6 @@ medium (8%) and 5 of 92 large ones (5%).
 | The wrong object | 0 | 1 |
 | COCO labels it differently or not at all | **3** | 2 |
 
-![Six labels counted as wrong in the effort studies](../eval/results/failures/effort_failures.png)
-
-*Figure 11: six of the 13 labels counted as wrong, with the saved label in red and
-COCO's outlines in green. Top: AI labels that do not fit: one that mostly covers what
-COCO labels a backpack, two riders with their motorbikes in one outline, and a messy
-outline around a chair. Bottom: labels where COCO has a different label or none: a person
-in a framed photo (none), a person on a magazine cover (book) and an armchair (couch).
-Images: COCO [7].*
-
 - **AI labels mostly failed because of their outlines** (five of eight).
 - **Five of the 13 "wrong" labels may be acceptable**, because COCO labels them
   differently or not at all. Three were made by hand: two people on magazine covers,
@@ -803,6 +816,15 @@ Images: COCO [7].*
   pilot, the user labelled nothing that the detector had missed. In the balanced study,
   the user drew missed objects by hand on two images.
 
+![Six labels counted as wrong in the effort studies](../eval/results/failures/effort_failures.png)
+
+*Figure 11: six of the 13 labels counted as wrong, with the saved label in red and
+COCO's outlines in green. Top: AI labels that do not fit: one that mostly covers what
+COCO labels a backpack, two riders with their motorbikes in one outline, and a messy
+outline around a chair. Bottom: labels where COCO has a different label or none: a person
+in a framed photo (none), a person on a magazine cover (book) and an armchair (couch).
+Images: COCO [7].*
+
 #### New labels: many wrong guesses
 
 On the polyp images, YOLOE's boxes and best guesses find 80 of the 109 polyps, so **29
@@ -814,7 +836,7 @@ are missed**. Of the 281 boxes shown, **201 are wrong**.
 |---|---|---|
 | Small objects are missed | The slider can show less certain suggestions (from 15%); AI outline and the manual tools work on any object | Look for small objects, even if the AI finds others |
 | A similar class is suggested | Only suggests the user's labels; a suggestion can be rejected, and a saved label's class can be changed | Check the label as well as the box |
-| SAM outlines too little or too much | Correction clicks, box prompts and point editing | Start with a box; check the outline before saving it |
+| SAM outlines too little or too much | Correction clicks, box prompts and moving outline points | Start with a box; check the outline before saving it |
 | Wrong labels are saved with *Accept all* | Proposals look different from saved labels; guesses are never included | Check each suggestion before using *Accept all*, and the outlines after |
 | Most guesses for a new label are wrong | Marks them as guesses; each one must be accepted separately | Use them as hints for where to look |
 
@@ -875,8 +897,12 @@ The later second search adds time again.
 - **Each half used different images.** Images were balanced by class, but objects were
   not (person: 8 manual, 4 assisted). Each study had only 20 images, and we did not run
   significance tests. One or two objects can change the percentages noticeably.
-- **Some rules were chosen after seeing the data.** The revisit rule changes the speed-up
-  from 1.2× to 2.1×. The log supports it, but rules should be fixed before a study.
+- **Some rules were chosen after seeing the data.** The revisit rule changes the
+  speed-up from 1.2× to 2.1× in the balanced study, and from 2.9× to 3.6× in the pilot.
+  The log supports it, but rules should be fixed before a study.
+- **AI outline was not used in either study**, so the effort it saves was not measured.
+  The assisted results cover accepted suggestions and, in the balanced study, some
+  objects drawn by hand.
 - **The app has changed since** (6.6). The studies used the class picker, but say nothing
   about the effect of features added later.
 
@@ -914,6 +940,14 @@ The later second search adds time again.
   differently. Conversion loses the original 32-bit values, and one extreme value can hide
   the rest. We did not test how well the AI works on 32-bit or 16-bit images. Section 5.2
   lists other limits.
+- **Labels are matched by name, not meaning.** Auto sends *mouse* (the animal) to
+  YOLO11n, which uses that name for a computer mouse. A clearer name, such as *house
+  mouse*, goes to YOLOE. Labels that YOLO11n knows never get best guesses, even on
+  unusual images. These limits were found by reading the code and were not tested.
+- **Outline editing is limited.** Saved outline points can be moved, but not added or
+  deleted.
+- **YOLO exports have no separate validation set.** Training and validation use the same
+  images. Without a split, the validation scores will look too good.
 - **Some original logs no longer exist.** We read the dragon fruit, TIFF and Auto results
   from their logs before the projects were deleted. The TIFF test files still exist.
 - ***Accept all* did not accept guesses in our app test.** The log does not show a test
@@ -978,11 +1012,12 @@ objects. Users decide what to save and can export it in standard formats.
 
 In our balanced study, AI assistance reduced the number of actions by about 90% and was
 2.1× faster per found object, but only 1.2× without the timing rule added later (7.3).
-The study was small, its only participant had built the tool, and manual labelling always
-came first. The outlines were also slightly less exact, and there were more wrong labels.
-On medical images, SAM worked well with a box or several clicks, but YOLOE's confidence
-scores were not reliable for a new label. With best guesses, the app found 73% of the
-polyps on the images used to develop them, but only 28% of the boxes shown were right.
+The study was small and did not use AI outline. Its only participant had built the tool,
+and manual labelling always came first. The outlines were also slightly less exact, and
+there were more wrong labels. On medical images, SAM worked well with a box or several
+clicks, but YOLOE's confidence scores were not reliable for a new label. With best
+guesses, the app found 73% of the polyps on the images used to develop them, but only
+28% of the boxes shown were right.
 
 **AI can do much of the drawing and can help with new images and labels. But people still
 need to check its suggestions and look for what it missed.**
@@ -1063,9 +1098,11 @@ Segmentation with Simple Vision Transformers.* ICCV 2023.
 D. Johansen, H. D. Johansen. *Kvasir-SEG: A Segmented Polyp Dataset.* MultiMedia
 Modeling (MMM) 2020.
 
-**Software and fonts.** FastAPI and Uvicorn (MIT / BSD), Pydantic (MIT), Pillow
-(MIT-CMU), OpenCV (Apache-2.0), PyTorch (BSD-3), Ultralytics (AGPL-3.0),
-pycocotools (BSD-2), NumPy (BSD-3), pandas (BSD-3), Matplotlib (PSF-based); IBM
-Plex and Big Shoulders Display (SIL Open Font License). Setup, only if Python 3.11 is
-missing: on Windows, the official Python 3.11.9 package (PSF licence); elsewhere, uv
-0.13.7 by Astral (MIT or Apache-2.0).
+**Software and fonts.** FastAPI and Uvicorn (MIT / BSD), Pydantic (MIT),
+python-multipart (Apache-2.0), Pillow (MIT-CMU), OpenCV (Apache-2.0), PyTorch (BSD-3),
+torchvision (BSD), Ultralytics (AGPL-3.0), Ultralytics' version of CLIP (AGPL-3.0), ftfy
+(Apache-2.0), regex (Apache-2.0 and CNRI-Python), pycocotools (BSD-2), NumPy (BSD-3),
+pandas (BSD-3), Matplotlib (PSF-based), SciPy (BSD), tqdm (MPL-2.0 and MIT), ipykernel
+(BSD-3); IBM Plex and Big Shoulders Display (SIL Open Font License). Setup, only if
+Python 3.11 is missing: on Windows, the official Python 3.11.9 package (PSF licence);
+elsewhere, uv 0.13.7 by Astral (MIT or Apache-2.0).

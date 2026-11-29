@@ -1176,20 +1176,35 @@ $("classList").addEventListener("dblclick", e => {
 
 // Find-or-add: Enter picks the class whose name matches exactly, or the only
 // one left in the filtered list; otherwise it adds the typed name as a new class.
-$("classForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const name = $("classInp").value.trim();
-  if (!name) { $("classInp").blur(); return; }
+// The + button never picks a partial match: with "pineapple" in the list, "pine"
+// and + adds "pine". A class with exactly that name is picked, not added twice.
+async function findOrAddClass(name, partial) {
+  const btn = $("classAddBtn");
+  if (btn.disabled) return;                        // still adding: ignore a double click
   const matches = classMatches();
   const pick = S.classes.find(c => c.name.toLowerCase() === name.toLowerCase()) ||
-               (matches.length === 1 ? matches[0] : null);
+               (partial && matches.length === 1 ? matches[0] : null);
+  btn.disabled = true;
   try {
     const c = pick || await addClass(name, "find_or_add");
     $("classInp").value = "";
     $("classInp").blur();
     pickClass(c.id);
   } catch (err) { toast(err.message, true); }
+  finally { btn.disabled = false; }
+}
+$("classForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("classInp").value.trim();
+  if (!name) { $("classInp").blur(); return; }
+  findOrAddClass(name, true);
 });
+$("classAddBtn").onclick = e => {
+  e.currentTarget.blur();                          // so the keyboard shortcuts work again
+  const name = $("classInp").value.trim();
+  if (!name) { $("classInp").focus(); return; }    // nothing typed yet: start typing
+  findOrAddClass(name, false);
+};
 $("classInp").addEventListener("input", renderClassList);
 $("classInp").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.target.value = ""; renderClassList(); e.target.blur(); }

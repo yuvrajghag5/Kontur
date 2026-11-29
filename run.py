@@ -8,7 +8,8 @@ Python 3.11 environment, .venv311. The Python that starts this file (3.8 or
 newer) only runs the setup. The first run:
 
 1. finds Python 3.11 on the computer. If there is none, it downloads a private
-   copy into .setup/ with uv (https://docs.astral.sh/uv/). The computer's own
+   copy into .setup/: on Windows the official Python 3.11.9 package from
+   nuget.org, elsewhere with uv (https://docs.astral.sh/uv/). The computer's own
    Python versions are not changed;
 2. creates the environment .venv311 with it;
 3. installs requirements.txt inside that environment;
@@ -29,11 +30,15 @@ This file uses only Python's own library: it runs before anything is installed.
 """
 
 import hashlib
+import http.client
+import io
 import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.request
+import zipfile
 from pathlib import Path
 
 WINDOWS = sys.platform == "win32"
@@ -46,12 +51,30 @@ REQUIREMENTS = ROOT / "requirements.txt"
 DONE = ENV / "kontur-installed.txt"
 
 SETUP = ROOT / ".setup"                 # used only if Python 3.11 has to be downloaded
+
+# Windows: the official 64-bit package by the Python Software Foundation. uv's Python
+# was blocked by Windows' application control on a test laptop (error 0xC0E90002).
+# The SHA-512 is the one nuget.org publishes for exactly this version.
+OFFICIAL = SETUP / "python-3.11.9"
+OFFICIAL_URL = "https://api.nuget.org/v3-flatcontainer/python/3.11.9/python.3.11.9.nupkg"
+OFFICIAL_SHA512 = ("e353a7efd159ef98ab9ce1011854a30d5d778f59d96fc9bb11b07ced2990b355"
+                   "f030486b0707f798c73c4420173ab111876a96ead5981718b604c4cdd71c558d")
+
+# macOS and Linux: uv downloads Python.
 UV_ENV = SETUP / "uv"                   # uv, in a small environment of its own
 UV_VERSION = "0.13.7"                   # fixed, so a new release cannot change the setup
 
 # Prints "3 11 64" for a 64-bit Python 3.11 (PyTorch has no 32-bit version).
 WHICH = "import sys, struct; print(sys.version_info[0], sys.version_info[1], struct.calcsize('P') * 8)"
 WANTED = ["3", "11", "64"]
+# An environment without pip is half-made: the packages could never be installed in it.
+NEEDS_PIP = "import pip; "
+
+# How Windows reports that its application control (for example Smart App Control)
+# blocked a program: when starting it, or as the program's exit code.
+BLOCKED_ERROR = 4551
+BLOCKED_EXIT = 0xC0E90002
+BLOCKED = "Windows security (application control, such as Smart App Control) blocked it"
 
 
 def stop(message):
@@ -96,15 +119,32 @@ def run(command, **more):
         return None
 
 
-def is_python311(command, also=""):
-    """Does this command start a working 64-bit Python 3.11 (that can import `also`)?"""
+def python311_problem(command, also=""):
+    """Why this command does not start a working 64-bit Python 3.11 (that can
+    import `also`), or None if it does."""
     try:
         r = subprocess.run([str(c) for c in command] + ["-c", also + WHICH], env=clean_settings(),
                            cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                           stderr=subprocess.DEVNULL, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return r.returncode == 0 and r.stdout.decode("utf-8", "replace").split() == WANTED
+                           stderr=subprocess.PIPE, timeout=180)
+    except subprocess.TimeoutExpired:
+        return "it did not answer within 3 minutes"
+    except OSError as e:
+        blocked = getattr(e, "winerror", None) == BLOCKED_ERROR
+        return "{} ({})".format(BLOCKED, e) if blocked else str(e)
+    if r.returncode != 0:
+        code = r.returncode & 0xFFFFFFFF
+        error = r.stderr.decode("utf-8", "replace").strip()[-1000:]
+        reason = BLOCKED if code == BLOCKED_EXIT else "it stopped with an error"
+        return "{} (exit code {}){}".format(reason, hex(code) if WINDOWS else r.returncode,
+                                            ":\n" + error if error else "")
+    found = r.stdout.decode("utf-8", "replace").split()
+    if found != WANTED:
+        return "it is not a 64-bit Python 3.11 (it answered: {})".format(" ".join(found) or "nothing")
+    return None
+
+
+def is_python311(command, also=""):
+    return python311_problem(command, also) is None
 
 
 # ---------------------------------------------------------------- 1 and 2: Python 3.11 and its environment
@@ -118,6 +158,51 @@ def find_python311():
         if command[0] and is_python311(command, also="import venv, ensurepip; "):
             return command
     return None
+
+
+def stop_python(what, python, problem):
+    """Stop, with the real reason why this Python could not be used."""
+    if BLOCKED in problem:
+        advice = ("This is not an internet problem. Please do not turn Windows security off for\n"
+                  "Kontur. Use another computer or, if this one belongs to your work or school,\n"
+                  "ask its IT team.")
+    else:
+        advice = ("Run the same command again. If it still fails, install Python 3.11 (64-bit)\n"
+                  "from https://www.python.org/downloads/.")
+    stop("{}:\n{}\n\nReason: {}\n\n{}".format(what, python, problem, advice))
+
+
+def get_official_python():
+    """Windows: the official Python 3.11.9, unpacked in .setup/. It is not installed."""
+    python = OFFICIAL / "tools" / "python.exe"
+    if not python.is_file():
+        say("Downloading the official Python 3.11.9 from nuget.org (17 MB) ...")
+        try:
+            with urllib.request.urlopen(OFFICIAL_URL, timeout=60) as answer:
+                package = answer.read()
+        except (OSError, http.client.HTTPException) as e:
+            stop("Python 3.11 could not be downloaded:\n{}\n\n"
+                 "Check your internet connection and run the same command again, or install\n"
+                 "Python 3.11 (64-bit) from https://www.python.org/downloads/.".format(e))
+        if hashlib.sha512(package).hexdigest() != OFFICIAL_SHA512:
+            stop("The downloaded Python 3.11 is not the expected file, so it was not used.\n"
+                 "Run the same command again.")
+        # Unpacked under another name first, so half a copy is never taken as complete.
+        part = OFFICIAL.with_name(OFFICIAL.name + "-part")
+        try:
+            SETUP.mkdir(exist_ok=True)
+            for folder in (part, OFFICIAL):
+                if folder.exists():
+                    shutil.rmtree(str(folder))
+            with zipfile.ZipFile(io.BytesIO(package)) as z:
+                z.extractall(str(part))
+            part.rename(OFFICIAL)
+        except (OSError, zipfile.BadZipFile) as e:
+            stop("Python 3.11 could not be unpacked:\n{}\n\nRun the same command again.".format(e))
+    problem = python311_problem([python], also="import venv, ensurepip; ")
+    if problem:
+        stop_python("The downloaded Python 3.11 could not be used", python, problem)
+    return python
 
 
 def get_uv():
@@ -136,11 +221,11 @@ def get_uv():
     return uv
 
 
-def move_aside():
+def move_aside(problem):
     """Keep an environment that cannot be used under another name. Nothing is deleted."""
     backup = ENV.with_name("{}-old-{}".format(ENV.name, time.strftime("%Y%m%d-%H%M%S")))
-    say("{} does not work with 64-bit Python 3.11. Keeping it as {} and making a new one.".format(
-        ENV.name, backup.name))
+    say("{} cannot be used: {}".format(ENV.name, problem))
+    say("Keeping it as {} and making a new one.".format(backup.name))
     try:
         ENV.rename(backup)
     except OSError as e:
@@ -151,24 +236,28 @@ def move_aside():
 
 def create_environment():
     python = find_python311()
+    if not python:
+        say("No usable Python 3.11 was found, so Kontur gets its own copy.")
+        if WINDOWS:
+            python = [get_official_python()]
     if python:
         say("Creating the Python 3.11 environment ({}) ...".format(ENV.name))
         code = run(python + ["-m", "venv", ENV])
     else:
-        say("No usable Python 3.11 was found, so Kontur gets its own copy.")
         uv = get_uv()
         say("Downloading Python 3.11 and creating the environment ({}) ...".format(ENV.name))
         # "only-managed" = uv's own download, never a Python from the computer. It
-        # stays in .setup/, and the Windows registry and PATH are not changed.
+        # stays in .setup/, and PATH is not changed.
         # --seed adds pip, which installs the packages below.
         code = run([uv, "--no-config", "--no-cache", "venv", "--seed", "--python", "3.11", ENV],
                    UV_PYTHON_PREFERENCE="only-managed", UV_PYTHON_DOWNLOADS="automatic",
                    UV_PYTHON_INSTALL_DIR=str(SETUP / "python"),
                    UV_PYTHON_INSTALL_REGISTRY="0", UV_PYTHON_INSTALL_BIN="0")
-    if code != 0 or not is_python311([python_in(ENV)]):
-        stop("The Python 3.11 environment could not be created (see any error above).\n"
-             "Check your internet connection and run the same command again. If it still\n"
-             "fails, install Python 3.11 (64-bit) from https://www.python.org/downloads/.")
+    problem = python311_problem([python_in(ENV)], also=NEEDS_PIP)
+    if not problem and code != 0:
+        problem = "the command that creates it failed (see any error above)"
+    if problem:
+        stop_python("The Python 3.11 environment could not be created", python_in(ENV), problem)
 
 
 # ---------------------------------------------------------------- 3: the packages
@@ -214,10 +303,13 @@ def main():
         stop("This is Python {}.{}. The setup needs Python 3.8 or newer (any version):\n"
              "https://www.python.org/downloads/".format(*sys.version_info[:2]))
     check_project()
-    if not is_python311([python_in(ENV)]):
-        if ENV.exists():
-            move_aside()
+    if not ENV.exists():
         create_environment()
+    else:
+        problem = python311_problem([python_in(ENV)], also=NEEDS_PIP)
+        if problem:
+            move_aside(problem)
+            create_environment()
     wanted = fingerprint()
     if not DONE.exists() or DONE.read_text(encoding="utf-8").strip() != wanted:
         install_packages(wanted)

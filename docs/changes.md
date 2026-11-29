@@ -2895,7 +2895,89 @@ and `phase.md` (6 = report, 7 = satellite).
   - **Found, not changed:** `docs/GUIDE.md` and `docs/design.md` (decision 13) also say
     or suggest that every AI proposal is yellow.
   - **Still to do:** the other report, test, video and checking tasks in the handover
-    list above.
+    list above. (The report tasks done since then are in the next entry.)
+- **29 Nov: abstract, references, and Word and PDF drafts** (Yuvraj asked for the report
+  to be finished). No app change.
+  - **Abstract written** (about 300 words). Its main numbers were compared with the text
+    of §6–8. It also gives the weaker results, such as 1.1× without the timing rule.
+    The conclusion (10.1) now gives that 1.1× and the additional wrong labels too.
+  - **Draft notes removed,** and the author's surname added. The report now says in
+    normal text that downloading Python 3.11 is not tested.
+  - **References [1]–[17] were looked up online,** and no entry had to be changed. Most
+    were compared with official pages or publication databases. The last details (the
+    venues of [2], [11] and [15], and all of [13] and [14]) come from search results.
+    For [7], the author list is the one published at ECCV 2014; a later arXiv version
+    has ten authors. Yuvraj has not checked the references himself yet.
+  - **Word and PDF drafts** (33 pages) are made from `report.md` by two small scripts in
+    `report/` (local only), using Microsoft Word. Figures 1 and 2 are marked as missing
+    until Yuvraj adds the screenshots.
+  - **Layout checked on images of all 33 pages,** before the small change to 10.1. Fixed:
+    contents on two pages, then a blank page after them; small headings separated from
+    their lists; and one line outside its box in Figure 3.
+  - **Not done:** the check scripts for the result numbers (blocked earlier by the
+    session's permissions), Yuvraj's review, and the final file. The page limit, the file
+    format, the rules on AI help and the image terms are still to be checked.
+- **29 Nov: report shortened to 23 pages** (Yuvraj's limit: 18–24 pages). No app change.
+  - **About 15,500 → 10,300 words, 33 → 23 pages.** This includes the contents,
+    references and space for both missing screenshots. The main text is still 11 pt, and
+    the margins are the same. The 33-page text is kept in
+    `report/report_long_33_pages.md` (local only).
+  - **Kept:** Tables 1–12 and Figures 4–11 with their captions (copied by a script and
+    compared), all 17 references, and the main limits.
+  - **Shortened or removed:** repeated explanations, interface details (such as exact
+    overlap limits and how matching names are found), technology details and some
+    alternatives. Sections 1 and 5 have fewer subsections. Table 13 has nine problems
+    instead of 19. The contents list only main sections, and the line charts are smaller.
+  - **Checked:** section links and citations; no number is new compared with the long
+    version (only "36% to 84%" is now written "36–84%"). All 23 pages were viewed. The
+    values in Figure 6 were recalculated from `effort_per_image_balanced.csv` and match.
+  - **Fixed while doing this:** the first copying script repeated large parts of the
+    report. It now copies one table at a time and stops if a block is repeated.
+  - **Not done:** Yuvraj's review, the two screenshots, the check scripts and the final
+    file.
+- **29 Nov: axis titles added to the bar chart's code** (Yuvraj's request). No app change.
+  - **Problem:** the bar chart (Figure 6) had no axis titles. Figures 4, 5 and 7 already
+    have short ones.
+  - **Changed:** only the chart cell of `eval/03_effort_study.ipynb`. It adds axis titles,
+    says whether lower or higher is better, shows the value on each bar, uses a darker
+    yellow and puts manual first. The calculations did not change. Editing the cell
+    cleared its old saved picture.
+  - **Why in the notebook** (Yuvraj's idea): it makes this chart, so anyone who reruns it
+    gets the same one. Claude had first written a separate script for all four charts.
+    The session's permissions blocked its first run, so it never ran, and it was deleted.
+  - **Notebooks 02 and 05 were not changed.** Rerunning them runs the AI models again and
+    replaces saved results. The measured times would change, so the report might have to
+    change too.
+  - **Run by Yuvraj** (29 Nov, 16:12, `RUN = "balanced"`): no errors. The new chart was
+    viewed: all axis titles are readable and nothing is cut off. Its values match the
+    report: 21.3 / 10.0 s, 40.4 / 3.9 actions and IoU 0.82 / 0.78 (manual / assisted).
+    Both balanced result tables and the study data have no differences from Git, and there
+    are no leftover database files.
+  - **Report built again** (by Claude, at Yuvraj's request) as `Kontur_report_DRAFT_2`
+    (Word and PDF): still 23 pages, with the new chart on page 12. All pages were viewed,
+    and nothing is cut off. A new name was used because a background copy of Word, started
+    at 16:15 by a script (probably Yuvraj's own run of the build), had
+    `Kontur_report_DRAFT.docx` open and seemed stuck. That Word file has the new chart,
+    but `Kontur_report_DRAFT.pdf` still has the old one. Claude did not close that copy of
+    Word or change either file. The cause is unknown. The two screenshots are still
+    missing.
+  - **Not done:** the pilot's chart, which the report does not use, stays old until the
+    notebook is run with `RUN = "pilot"`.
+- **29 Nov: Yuvraj's two screenshots added** (Figures 1 and 2). No app change.
+  - **Captions changed to match the pictures.** Figure 1 shows the top of the Projects
+    page, without project cards. Figure 2 shows four "person" boxes after their
+    suggestions were accepted, so there are no yellow suggestions. The text in 2.1 now
+    says that the project list is below the introduction.
+  - **Photo credit:** the bus photo in Figure 2 is the sample image that comes with
+    Ultralytics (it was compared with the copy in the installed package). The caption
+    says so.
+  - **Pictures:** not edited. The second was converted from WebP to PNG. Both now use the
+    full text width (16.5 cm instead of 14 cm).
+  - **Report built again** (by Claude) as `Kontur_report_DRAFT_2`: no missing pictures,
+    still 23 pages. All pages were viewed, and nothing is cut off.
+  - **Yuvraj said that the report looks good** (29 Nov).
+  - **Still to do:** the result-number check scripts, and the checks of
+    the rules on AI help, the image terms and the file format.
 
 ---
 

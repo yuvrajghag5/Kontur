@@ -38,11 +38,11 @@
     <button id="modeAssisted" data-mode="assisted" class="ai">Assisted</button>
   </div>
 
-  <div class="addgroup ws" role="group" aria-label="Add photos">
-    <label class="btn" title="Add photos (or drop photos and folders anywhere)">
-      Add photos <input type="file" id="fileInp" accept="image/*" multiple hidden>
+  <div class="addgroup ws" role="group" aria-label="Add images">
+    <label class="btn" title="Add images (or drop images and folders anywhere)">
+      Add images <input type="file" id="fileInp" accept="image/*" multiple hidden>
     </label>
-    <label class="btn" title="Add every photo in a folder, including its subfolders">
+    <label class="btn" title="Add every image in a folder, including its subfolders">
       Add folder <input type="file" id="dirInp" webkitdirectory directory multiple hidden>
     </label>
   </div>
@@ -53,9 +53,9 @@
 <section id="home" aria-labelledby="homeTitle">
   <div class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">Kontur · AI-assisted photo labelling</p>
+      <p class="eyebrow">Kontur · AI-assisted image labelling</p>
       <h1 class="hero-title"><span>Point at it.</span><span class="ai-word">The model traces it.</span><span class="you-word">You decide.</span></h1>
-      <p class="hero-sub">Label photos with boxes and outlines. One click and MobileSAM draws the outline;
+      <p class="hero-sub">Label images with boxes and outlines. One click and MobileSAM draws the outline;
         YOLO suggests the objects it recognises. Nothing is saved until you accept it.</p>
       <div class="hero-actions">
         <button class="primary big" id="newProjBtn" title="Start a new project (N)">New project<kbd>N</kbd></button>
@@ -90,7 +90,7 @@
   <div class="home-wrap">
     <div class="home-head">
       <h2 id="homeTitle">Your projects</h2>
-      <p>Each project keeps its own photos, classes and labels.</p>
+      <p>Each project keeps its own images, classes and labels.</p>
     </div>
     <div id="projGrid" aria-live="polite"></div>
   </div>
@@ -153,8 +153,8 @@
     </fieldset>
     <fieldset class="ex-opts">
       <legend>Options</legend>
-      <label class="check"><input type="checkbox" id="exImages" checked> Include the photos <span class="hint">(YOLO datasets need them to train)</span></label>
-      <label class="check"><input type="checkbox" id="exOnlyLab"> Only photos that have labels</label>
+      <label class="check"><input type="checkbox" id="exImages" checked> Include the images <span class="hint">(YOLO datasets need them to train)</span></label>
+      <label class="check"><input type="checkbox" id="exOnlyLab"> Only images that have labels</label>
     </fieldset>
     <p class="ex-note" id="exNote" role="status"></p>
     <div class="ex-foot">
@@ -169,9 +169,9 @@
     <div class="head"><h3>Images</h3><span class="count" id="imgCount"></span></div>
     <div id="imageList"></div>
     <div class="dropcard">
-      <b>Add photos</b><span>drop photos or whole folders anywhere</span>
+      <b>Add images</b><span>drop images or whole folders anywhere</span>
       <div class="dc-row">
-        <label class="btn"><input type="file" accept="image/*" multiple hidden id="fileInp2">Photos</label>
+        <label class="btn"><input type="file" accept="image/*" multiple hidden id="fileInp2">Images</label>
         <label class="btn"><input type="file" webkitdirectory directory multiple hidden id="dirInp2">Folder</label>
       </div>
     </div>
@@ -181,8 +181,8 @@
     <canvas id="canvas"></canvas>
     <div id="empty">
       <div class="emptybox">
-        <b>No photo open</b>
-        <span>Drop photos or a whole folder here, or use <b>Add photos</b> / <b>Add folder</b> above.</span>
+        <b>No image open</b>
+        <span>Drop images or a whole folder here, or use <b>Add images</b> / <b>Add folder</b> above.</span>
       </div>
     </div>
     <div id="aiBanner" role="status" aria-live="polite"></div>
@@ -211,7 +211,7 @@
           <span>Show from <b id="confVal" class="mono"></b> confidence</span>
           <input type="range" id="confRange" min="0.15" max="0.9" step="0.05" value="0.35">
         </label>
-        <label class="check"><input type="checkbox" id="autoSug" checked> Suggest when a photo opens</label>
+        <label class="check"><input type="checkbox" id="autoSug" checked> Suggest when an image opens</label>
         <label class="check" title="For labels no detector was trained on, YOLOE's confidence is not meaningful, but its best boxes often are right. They are shown dotted, marked 'guess', and are never accepted by Accept all."><input type="checkbox" id="guessSug" checked> Best guesses for your own labels</label>
         <div class="row">
           <button id="suggestBtn" class="ai">Suggest objects<kbd>S</kbd></button>
@@ -247,7 +247,7 @@
         <dt>1–9, 0 · /</dt><dd>first ten classes · find any class</dd>
         <dt>Ctrl+Z</dt><dd>undo</dd>
         <dt>wheel · right-drag</dt><dd>zoom · pan (also Space+drag)</dd>
-        <dt>F · ← →</dt><dd>fit · previous / next photo</dd>
+        <dt>F · ← →</dt><dd>fit · previous / next image</dd>
       </dl>
     </details>
   </aside>
@@ -287,7 +287,7 @@
   <div class="pk-foot"><button class="primary" id="pickerDone">Start labelling</button></div>
 </dialog>
 
-<div id="dropZone" aria-hidden="true"><div><b>Drop photos or folders</b><span>every photo inside a folder is added, subfolders too</span></div></div>
+<div id="dropZone" aria-hidden="true"><div><b>Drop images or folders</b><span>every image inside a folder is added, subfolders too</span></div></div>
 <div id="upProg" role="status" aria-live="polite"><span id="upText"></span><i><b id="upBar"></b></i></div>
 <footer id="status" class="ws"></footer>
 <div id="toast" role="status" aria-live="polite"></div>

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 import cv2
@@ -225,6 +226,26 @@ def match_name(name: str, vocabulary: list[str]) -> str | None:
 
 GUESSES = 3            # best guesses offered per custom label and image
 GUESS_FLOOR = 0.001    # how low YOLOE looks for them
+GUESS_REPEAT_IOU = 0.5 # a guess overlapping a same-label suggestion this much is a repeat
+YOLOE_READY = 2        # label lists kept ready: all labels (+ decoys), and custom labels only
+
+
+def _iou(a: list[list[float]], b: list[list[float]]) -> float:
+    """Overlap of two [[x1, y1], [x2, y2]] boxes: 0 = none, 1 = the same box."""
+    (ax1, ay1), (ax2, ay2) = a
+    (bx1, by1), (bx2, by2) = b
+    inter = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(0.0, min(ay2, by2) - max(ay1, by1))
+    union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _read_boxes(result):
+    """(box, score, class index) for each detection at least 2 px wide and high."""
+    b = result.boxes
+    for xyxy, score, cls in zip(b.xyxy.cpu().numpy(), b.conf.cpu().numpy(), b.cls.cpu().numpy().astype(int)):
+        x1, y1, x2, y2 = (round(float(v), 1) for v in xyxy)
+        if x2 - x1 >= 2 and y2 - y1 >= 2:
+            yield [[x1, y1], [x2, y2]], round(float(score), 3), int(cls)
 
 
 class Detector:
@@ -236,7 +257,9 @@ class Detector:
         for k, w in (weights or {}).items():
             self.cfg[k]["weights"] = w
         self._models: dict[str, object] = {}
-        self._yoloe_names: tuple[str, ...] | None = None   # classes YOLOE is currently set to
+        self._text_encoder = None                          # YOLOE's text encoder, loaded once
+        # label list -> its ready-to-use Ultralytics predictor, most recently used last
+        self._yoloe_ready: OrderedDict[tuple[str, ...], object] = OrderedDict()
         self.state = {k: "not loaded" for k in self.cfg}
         self.load_ms: dict[str, float | None] = {k: None for k in self.cfg}
 
@@ -259,9 +282,10 @@ class Detector:
                     m = YOLOE(path)
                     # Ultralytics would look for the text encoder by bare name in
                     # the folder the server runs from, and load all 600 MB again on
-                    # every class change. Give it ours, from weights/, loaded once.
+                    # every class change. Load ours once, from weights/. It is attached
+                    # to the model only while label names are embedded (_predict_yoloe).
                     device = next(m.model.parameters()).device
-                    m.model.clip_model = MobileCLIPTS(device, weight=weight_path(TEXT_ENCODER))
+                    self._text_encoder = MobileCLIPTS(device, weight=weight_path(TEXT_ENCODER))
                     self._models[key] = m
                 else:
                     from ultralytics import YOLO
@@ -301,6 +325,42 @@ class Detector:
         self.detect(key, np.zeros((64, 64, 3), dtype=np.uint8), class_names or ["object"], conf=0.5)
         return {"load_ms": self.load_ms[key], "warm_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
+    def _predict_yoloe(self, model, prompts: list[str], src, **kwargs):
+        """Run YOLOE with these label names. Returns (result, milliseconds).
+
+        Ultralytics drops its predictor (its own copy of the model, with the label
+        names inside) whenever the names change, and building a new one is slow. A
+        mixed project uses two label lists on every image, so the predictor of
+        each recent list is kept and put back. The 600 MB text encoder is attached
+        only while names are embedded; otherwise each predictor would copy it too.
+        Call this while holding the model lock (_Turn)."""
+        names = tuple(prompts)
+        ready = self._yoloe_ready.get(names)
+        if ready is not None:
+            self._yoloe_ready.move_to_end(names)
+            model.predictor = ready
+        else:
+            model.predictor = None
+            while len(self._yoloe_ready) >= YOLOE_READY:
+                self._yoloe_ready.popitem(last=False)        # drop the least recently used
+            model.model.clip_model = self._text_encoder
+            try:
+                # cache_clip_model=True: use the encoder attached above (weights/)
+                emb = model.model.get_text_pe(list(prompts), cache_clip_model=True)
+            finally:
+                model.model.clip_model = None
+            model.set_classes(list(prompts), emb)
+        t0 = time.perf_counter()
+        result = model.predict(src, verbose=False, imgsz=640, **kwargs)[0]
+        ms = (time.perf_counter() - t0) * 1000
+        if ready is not None and model.predictor is not ready:
+            # Ultralytics rebuilt the predictor, from whichever names were set last:
+            # they may be the wrong ones. Start clean and set these names again.
+            self._yoloe_ready.clear()
+            return self._predict_yoloe(model, prompts, src, **kwargs)
+        self._yoloe_ready[names] = model.predictor
+        return result, ms
+
     def detect(self, key: str, image, class_names: list[str], conf: float = 0.35,
                max_det: int = 60, use_decoys: bool | str = "auto", guesses: int = GUESSES) -> dict:
         """Boxes for an image (a path, or an array for the warm-up), each with
@@ -310,12 +370,21 @@ class Detector:
 
         use_decoys: "auto" (the app) = decoys only if at least one label is a name
         the closed-set detector knows; True / False force them on / off.
-        guesses: for each *custom* label (one no detector was trained on), also
-        return its best `guesses` boxes below `conf`, flagged "guess"; 0 = none.
-        Measured on Kvasir-SEG (eval/05, 28 Nov): for an unfamiliar label YOLOE's
-        scores stay tiny (all < 0.05 for "polyp") although its top box per image
-        is right 74% of the time, so a fixed cut hides exactly what would help."""
-        guess_for: set[str] = set()
+        guesses: for each *custom* label (one the closed-set detector does not
+        know), also return up to `guesses` of its best boxes, flagged "guess";
+        0 = none. Measured on Kvasir-SEG (eval/05, 28 Nov): for an unfamiliar label
+        YOLOE's scores stay tiny (all < 0.05 for "polyp"), although without decoys
+        its top box was right in 43 of the 58 images with any box, so a fixed cut
+        hides exactly what would help.
+        - Only custom labels: guesses are their best boxes below `conf`.
+        - Custom labels prompted together with other names (familiar labels or
+          decoys): those names can hide every custom box, because each box keeps
+          only its best-scoring name (29 Nov: "bicycle" + "dragon fruit" gave 0
+          guesses). So YOLOE searches a second time, for the custom labels alone.
+          Nothing guards this search against wrong names, so ALL its boxes are
+          guesses, whatever their score."""
+        guess_for: list[str] = []           # the labels that get guesses
+        guess_result = None                 # the second search, when there is one
         with _Turn() as turn:
             model = self._model(key)
             # index -> (user class name or None, detector's own name)
@@ -337,15 +406,8 @@ class Detector:
                     use_decoys = len(custom) < len(names)
                 decoys = self.decoys(names) if use_decoys else []
                 if guesses > 0:
-                    guess_for = set(custom)
+                    guess_for = custom
                 prompts = names + decoys
-                if tuple(prompts) != self._yoloe_names:
-                    # Turning names into text embeddings is the slow part of a
-                    # class change; done only when the prompt list actually changes.
-                    # cache_clip_model=True: use the encoder set in _model (weights/)
-                    emb = model.model.get_text_pe(prompts, cache_clip_model=True)
-                    model.set_classes(prompts, emb)
-                    self._yoloe_names = tuple(prompts)
                 label = {i: (n if i < len(names) else None, n) for i, n in enumerate(prompts)}
                 unsupported: list[str] = []
                 # one box per object: with decoys, a dog must not ALSO come back as a chair
@@ -365,38 +427,54 @@ class Detector:
                         taken.add(i)
                 agnostic = False
             src = str(image) if isinstance(image, Path) else image
-            t0 = time.perf_counter()
-            # custom labels: look much lower, so their best guesses can be offered
-            pconf = min(conf, GUESS_FLOOR) if guess_for else conf
-            r = model.predict(src, conf=pconf, max_det=max(max_det, 100) if guess_for else max_det,
-                              verbose=False, imgsz=640, agnostic_nms=agnostic)[0]
-            ms = round((time.perf_counter() - t0) * 1000, 1)
+            dets = max(max_det, 100) if guess_for else max_det
+            if self.cfg[key]["open_vocab"]:
+                # second search: custom labels that share the first with other names
+                second = bool(guess_for) and len(prompts) > len(custom)
+                # only custom labels: one search, which looks much lower for guesses
+                pconf = min(conf, GUESS_FLOOR) if guess_for and not second else conf
+                r, ms = self._predict_yoloe(model, prompts, src, conf=pconf, max_det=dets,
+                                            agnostic_nms=agnostic)
+                if second:
+                    guess_result, ms2 = self._predict_yoloe(model, custom, src, conf=GUESS_FLOOR,
+                                                            max_det=dets, agnostic_nms=False)
+                    ms += ms2
+            else:
+                t0 = time.perf_counter()
+                r = model.predict(src, conf=conf, max_det=dets, verbose=False, imgsz=640,
+                                  agnostic_nms=agnostic)[0]
+                ms = (time.perf_counter() - t0) * 1000
 
         out, ignored = [], []
-        boxes = r.boxes
-        for xyxy, score, cls in zip(boxes.xyxy.cpu().numpy(), boxes.conf.cpu().numpy(),
-                                    boxes.cls.cpu().numpy().astype(int)):
-            user_name, own_name = label.get(int(cls), (None, str(cls)))
-            x1, y1, x2, y2 = (round(float(v), 1) for v in xyxy)
-            if x2 - x1 < 2 or y2 - y1 < 2:
-                continue
+        for box, score, cls in _read_boxes(r):
+            user_name, own_name = label.get(cls, (None, str(cls)))
             if user_name is None:       # an object outside the user's classes: report, don't suggest
-                ignored.append({"class_name": own_name, "score": round(float(score), 3)})
+                ignored.append({"class_name": own_name, "score": score})
                 continue
-            s = {"box": [[x1, y1], [x2, y2]], "score": round(float(score), 3), "class_name": user_name}
+            s = {"box": box, "score": score, "class_name": user_name}
             if own_name.lower() != user_name.strip().lower():
                 s["matched_as"] = own_name          # the detector's own spelling of the user's label
             out.append(s)
         out.sort(key=lambda s: -s["score"])
         shown = [s for s in out if s["score"] >= conf]
-        for name in guess_for:                      # best guesses for each custom label
-            low = [s for s in out if s["class_name"] == name and s["score"] < conf]
-            for s in low[:guesses]:
+
+        # where the guesses come from: the second search if there was one (any
+        # score, minus repeats), otherwise this search's boxes below `conf`
+        if guess_result is not None:
+            pool = [{"box": box, "score": score, "class_name": custom[cls]}
+                    for box, score, cls in _read_boxes(guess_result)]
+            pool = [g for g in pool if not any(g["class_name"] == s["class_name"]
+                                               and _iou(g["box"], s["box"]) > GUESS_REPEAT_IOU for s in shown)]
+            pool.sort(key=lambda s: -s["score"])
+        else:
+            pool = [s for s in out if s["score"] < conf]
+        for name in guess_for:
+            for s in [s for s in pool if s["class_name"] == name][:guesses]:
                 s["guess"] = True
                 shown.append(s)
         ignored = [g for g in ignored if g["score"] >= conf]
-        return {"suggestions": shown, "ms": ms, "unsupported": unsupported, "ignored": ignored,
-                "wait_ms": turn.wait_ms}
+        return {"suggestions": shown, "ms": round(ms, 1), "unsupported": unsupported, "ignored": ignored,
+                "searches": 2 if guess_result is not None else 1, "wait_ms": turn.wait_ms}
 
 
 def mask_to_polygon(mask: np.ndarray, tolerance: float = 1.0) -> list[list[float]] | None:

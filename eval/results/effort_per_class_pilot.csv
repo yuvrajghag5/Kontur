@@ -1,0 +1,8 @@
+,required,required,found,found,found %,found %,mean IoU,mean IoU
+mode,assisted,manual,assisted,manual,assisted,manual,assisted,manual
+class,,,,,,,,
+bicycle,2.0,0.0,2.0,0.0,1.0,,0.6378114562535497,
+car,4.0,1.0,1.0,0.0,0.25,0.0,0.7492465340566606,
+chair,0.0,8.0,0.0,6.0,,0.75,,0.6213287394412276
+dog,0.0,0.0,0.0,0.0,,,,
+person,20.0,21.0,14.0,17.0,0.7,0.8095238095238095,0.8070298208486776,0.816231158762035

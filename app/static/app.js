@@ -136,9 +136,9 @@ function tag(x, y, text, bg, fg, px) {
   ctx.fillText(text, x + 5 * px, y - 4.5 * px);
 }
 
-// The photo lies on the light table like a print: a soft shadow under it and
+// The image lies on the light table like a print: a soft shadow under it and
 // registration marks just outside each corner. Drawn in image units, so they
-// stay glued to the photo while zooming and panning.
+// stay glued to the image while zooming and panning.
 function drawPrintFrame(px) {
   const W = S.img.width, H = S.img.height;
   ctx.save();
@@ -609,7 +609,7 @@ async function acceptSug(s, how) {
   if (projectKind() !== "boxes") {                       // a box project keeps the detector's box
     try { poly = (await api("POST", "/api/ai/segment", { image_id: id, box: s.box })).polygon; } catch (_) {}
   }
-  if (S.imageId !== id) { toast("photo changed before the outline came back; suggestion not saved", true); return; }
+  if (S.imageId !== id) { toast("image changed before the outline came back; suggestion not saved", true); return; }
   ev("sug_accept", { how, model: S.sugMeta && S.sugMeta.model, cls: s.class_id, score: s.score, guess: !!s.guess, outlined: !!poly });
   if (poly) await createAnnotation("polygon", poly, "yolo+sam", s.class_id);
   else await createAnnotation("box", s.box, "yolo", s.class_id);
@@ -636,9 +636,9 @@ function renderSugs() {
   $("sugCount").textContent = S.sugs.length ? `${vis.length} shown` : "";
   const m = S.sugMeta, hidden = S.sugs.length - vis.length;
   const nGuess = vis.filter(s => s.guess).length;
-  $("sugInfo").innerHTML = !m ? "Press <b>Suggest objects</b>, or turn on suggesting when a photo opens." : [
+  $("sugInfo").innerHTML = !m ? "Press <b>Suggest objects</b>, or turn on suggesting when an image opens." : [
     `${S.sugs.length} found in ${(m.ms / 1000).toFixed(1)} s`,
-    nGuess ? `${nGuess} low-confidence guess${nGuess > 1 ? "es" : ""} for your own labels: check each one` : "",
+    nGuess ? `${nGuess} guess${nGuess > 1 ? "es" : ""} for your own labels: check each one` : "",
     hidden ? `${hidden} hidden (below ${Math.round(S.det.conf * 100)}% or already labelled)` : "",
     m.unsupported.length ? `this detector cannot suggest: ${m.unsupported.map(esc).join(", ")}` : "",
   ].filter(Boolean).join(" · ");
@@ -1009,7 +1009,7 @@ async function renameClass(id) {
 }
 
 // After any class change: new badges and, in assisted mode, fresh suggestions
-// for the photo on screen, so a class added mid-way is looked for at once.
+// for the image on screen, so a class added mid-way is looked for at once.
 // (Not while the picker is open: closing it re-suggests once.)
 let resuggestTimer = null;
 async function classesChanged() {
@@ -1053,7 +1053,7 @@ async function openPicker(why = "button") {
     try { S.catalogue = (await api("GET", "/api/ai/catalogue")).groups; } catch (_) { S.catalogue = {}; }
   }
   renderPicker();
-  $("pickerDone").textContent = S.images.length ? "Start labelling" : "Next: add photos";
+  $("pickerDone").textContent = S.images.length ? "Start labelling" : "Next: add images";
   if (!$("picker").open) $("picker").showModal();
   ev("picker_open", { why });
   setTimeout(() => $("pickerInp").focus(), 50);
@@ -1064,7 +1064,7 @@ $("pickerClose").onclick = () => $("picker").close();
 $("pickerDone").onclick = () => {
   if (!S.classes.length) { toast("add at least one label first", true); return; }
   $("picker").close();
-  // step 3 of a new project: a project with no photos asks for them at once
+  // step 3 of a new project: a project with no images asks for them at once
   // (this click is the user gesture a file chooser needs)
   if (!S.images.length) $("fileInp").click();
 };
@@ -1150,7 +1150,7 @@ function renderImageList() {
 }
 
 // Image ids restart at 1 in every project: the project id in the URL keeps the
-// browser's cache from showing project 1's photo 3 in project 2.
+// browser's cache from showing project 1's image 3 in project 2.
 const imgUrl = id => `/api/images/${id}/file?p=${S.projectId}`;
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1224,7 +1224,7 @@ function applyMode() {
     clearSugs();
   } else {
     loadDetectors();
-    if (S.det.auto && S.img) suggest("mode");      // suggestions first, as on opening a photo
+    if (S.det.auto && S.img) suggest("mode");      // suggestions first, as on opening an image
     aiPrepare();
   }
   draw();
@@ -1281,7 +1281,7 @@ async function openImage(id) {
     await loadAnnotations();
     // The models take turns on the server (one at a time is faster than side by
     // side on a CPU). Suggestions are asked for first: accepting them is usually
-    // the first thing done on a photo; the outline model's encode queues behind.
+    // the first thing done on an image; the outline model's encode queues behind.
     if (S.mode === "assisted" && S.det.auto) suggest("open");
     aiPrepare();                                  // embed now, so the first AI click is quick
   };
@@ -1296,7 +1296,7 @@ function stepImage(step) {
   openImage(S.images[(i + step + S.images.length) % S.images.length].id);
 }
 
-// ---- adding photos: single files, whole folders (subfolders too), or a drop of both
+// ---- adding images: single files, whole folders (subfolders too), or a drop of both
 
 const IMG_EXT = /\.(jpe?g|png|webp|bmp|gif|tiff?)$/i;
 const isImage = f => (f.type && f.type.startsWith("image/")) || IMG_EXT.test(f.name);
@@ -1340,11 +1340,11 @@ async function upload(items, how = "files") {
   items = [...items].map(it => it.file ? it : { file: it, name: it.webkitRelativePath || it.name });
   const skipped = items.filter(it => !isImage(it.file)).length;
   items = items.filter(it => isImage(it.file));
-  if (!items.length) { toast(skipped ? `no photos found (${skipped} other file${skipped > 1 ? "s" : ""} skipped)` : "no photos found", true); return; }
+  if (!items.length) { toast(skipped ? `no images found (${skipped} other file${skipped > 1 ? "s" : ""} skipped)` : "no images found", true); return; }
   ev("upload_start", { how, n: items.length, skipped });
   let added = 0, rejected = [];
   const firstNew = [];
-  progress(0, items.length, "Adding photos");
+  progress(0, items.length, "Adding images");
   for (let k = 0; k < items.length; k += BATCH) {
     const form = new FormData();
     items.slice(k, k + BATCH).forEach(it => form.append("files", it.file, it.name));
@@ -1358,15 +1358,15 @@ async function upload(items, how = "files") {
       renderImageList();
     } catch (err) {
       progress(0, null);
-      toast(`adding photos stopped after ${added}: ${err.message}`, true, 5000);
+      toast(`adding images stopped after ${added}: ${err.message}`, true, 5000);
       return;
     }
-    progress(Math.min(k + BATCH, items.length), items.length, "Adding photos");
+    progress(Math.min(k + BATCH, items.length), items.length, "Adding images");
   }
   setTimeout(() => progress(0, null), 600);
-  const extra = [rejected.length ? `${rejected.length} could not be read` : "",
-                 skipped ? `${skipped} non-photo file${skipped > 1 ? "s" : ""} skipped` : ""].filter(Boolean).join(", ");
-  toast(`${added} photo${added === 1 ? "" : "s"} added${extra ? ` · ${extra}` : ""}`, !!rejected.length, 3500);
+  const extra = [rejected.length ? `${rejected.length} could not be added` : "",
+                 skipped ? `${skipped} non-image file${skipped > 1 ? "s" : ""} skipped` : ""].filter(Boolean).join(", ");
+  toast(`${added} image${added === 1 ? "" : "s"} added${extra ? ` · ${extra}` : ""}`, !!rejected.length, 3500);
   if (firstNew.length && !S.imageId) openImage(firstNew[0]);
 }
 
@@ -1382,7 +1382,7 @@ window.addEventListener("dragover", e => { e.preventDefault(); });
 window.addEventListener("dragleave", e => { if (!dragHasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragover"); } });
 window.addEventListener("drop", async e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragover");
-  if (atHome()) { toast("open or create a project first, then drop photos into it", true, 3500); return; }
+  if (atHome()) { toast("open or create a project first, then drop images into it", true, 3500); return; }
   upload(await filesFromDrop(e.dataTransfer), "drop");
 });
 
@@ -1398,7 +1398,7 @@ const EXPORT_FORMATS = [
   { key: "voc",      name: "Pascal VOC XML",    what: "Boxes",                use: "TensorFlow Object Detection, older detectors" },
   { key: "masks",    name: "PNG masks",         what: "Outlines only",        use: "Semantic segmentation: U-Net, DeepLab" },
   { key: "csv",      name: "CSV table",         what: "Boxes and outlines",   use: "Spreadsheets and quick analysis" },
-  { key: "preview",  name: "Photos with labels drawn", what: "For viewing, not training", use: "Check labels at a glance, share, put in a report", view: true },
+  { key: "preview",  name: "Images with labels drawn", what: "For viewing, not training", use: "Check labels at a glance, share, put in a report", view: true },
 ];
 const EXPORT_PREF = "kontur.export";
 
@@ -1424,21 +1424,21 @@ function refreshExport() {
   const labelled = S.images.filter(i => i.n_annotations).length;
   const nImg = c.only_labelled ? labelled : S.images.length;
   const nLab = S.images.reduce((a, i) => a + (i.n_annotations || 0), 0);
-  $("exportSummary").textContent = `${nImg} photo${nImg === 1 ? "" : "s"} · ${nLab} label${nLab === 1 ? "" : "s"} · ${S.classes.length} classes`;
+  $("exportSummary").textContent = `${nImg} image${nImg === 1 ? "" : "s"} · ${nLab} label${nLab === 1 ? "" : "s"} · ${S.classes.length} classes`;
   $("exGo").disabled = !c.formats.length || !nImg;
   const notes = [];
   if (!c.formats.length) notes.push("Tick at least one format.");
-  else if (!nImg) notes.push(S.images.length ? "No photo has labels yet." : "This project has no photos yet.");
-  if (!c.images && c.formats.some(k => k.startsWith("yolo"))) notes.push("YOLO datasets train only with the photos next to the labels.");
+  else if (!nImg) notes.push(S.images.length ? "No image has labels yet." : "This project has no images yet.");
+  if (!c.images && c.formats.some(k => k.startsWith("yolo"))) notes.push("YOLO datasets train only with the images next to the labels.");
   if (c.formats.some(k => k === "yolo_seg" || k === "masks")) notes.push("Outline formats skip box labels: a box has no outline.");
-  if (c.formats.length === 1 && c.formats[0] === "preview") notes.push("Drawn-on photos are for looking at; add a label format to train a model.");
+  if (c.formats.length === 1 && c.formats[0] === "preview") notes.push("Drawn-on images are for looking at; add a label format to train a model.");
   $("exNote").textContent = notes.join(" ");
   $("exGo").textContent = c.formats.length === 1 ? `Download ${EXPORT_FORMATS.find(f => f.key === c.formats[0]).name}` : `Download zip (${c.formats.length} formats)`;
   document.querySelectorAll("#exFormats .exf").forEach(el => el.classList.toggle("on", el.querySelector("input").checked));
 }
 
 function openExport() {
-  if (!S.images.length) { toast("add photos first, then export their labels", true); return; }
+  if (!S.images.length) { toast("add images first, then export their labels", true); return; }
   const pref = loadExportPref() || { formats: EXPORT_DEFAULT[projectKind()] || EXPORT_DEFAULT.mixed, images: true, only_labelled: false };
   $("exFormats").innerHTML = EXPORT_FORMATS.map((f, i) => `
     <label class="exf${f.view ? " view" : ""}" style="--i:${i}">
@@ -1484,7 +1484,7 @@ window.addEventListener("resize", () => { resizeCanvas(); });
 // Two views in one page, each with its own address, so Back works:
 //   #/        the home page: every project as a card, plus "New project"
 //   #/p/<id>  the workspace for one project
-// A new project goes: name -> class picker -> add photos -> labelling.
+// A new project goes: name -> class picker -> add images -> labelling.
 
 const atHome = () => document.body.classList.contains("at-home");
 
@@ -1568,11 +1568,11 @@ function projectCard(p, n) {
   const cls = p.classes.slice(0, 5).map((c, i) => `<span><i style="background:${p.colours[i]}"></i>${esc(c)}</span>`).join("") +
               (p.classes.length > 5 ? `<span>+${p.classes.length - 5}</span>` : "") +
               (!p.classes.length ? `<span class="warn">no classes chosen yet</span>` : "");
-  // a contact sheet: up to four of the project's photos
+  // a contact sheet: up to four of the project's images
   const t = p.thumbs || [];
   const ph = t.length
     ? `<div class="mosaic m${t.length}">${t.map(id => `<img src="/api/projects/${p.id}/thumb/${id}" alt="" loading="lazy">`).join("")}</div>`
-    : `<span class="none">no photos yet</span>`;
+    : `<span class="none">no images yet</span>`;
   return `
     <article class="proj" tabindex="0" data-id="${p.id}" style="--i:${n}" aria-label="Open project ${esc(p.name)}">
       <svg class="ants" aria-hidden="true"><rect x="1" y="1" rx="11"/></svg>
@@ -1585,8 +1585,8 @@ function projectCard(p, n) {
       </div>
       <div class="bd">
         <div class="nm">${esc(p.name)}${p.kind !== "mixed" ? `<span class="kind-badge">${p.kind}</span>` : ""}</div>
-        <div class="meta"><b>${p.n_labelled}</b>/${p.n_images} photos labelled · <b>${p.n_annotations}</b> labels</div>
-        <div class="bar" title="${pct}% of photos have at least one label"><i style="width:${pct}%"></i></div>
+        <div class="meta"><b>${p.n_labelled}</b>/${p.n_images} images labelled · <b>${p.n_annotations}</b> labels</div>
+        <div class="bar" title="${pct}% of images have at least one label"><i style="width:${pct}%"></i></div>
         <div class="cls">${cls}</div>
       </div>
       <div class="ft"><span class="when">${ago(p.last_opened)}</span><span class="open">Open →</span></div>
@@ -1599,11 +1599,11 @@ async function renderHome() {
   catch (err) { toast("could not load projects: " + err.message, true, 4000); homeProjects = []; }
   const sum = k => homeProjects.reduce((a, p) => a + p[k], 0);
   $("homeStats").textContent = homeProjects.length
-    ? `${homeProjects.length} project${homeProjects.length > 1 ? "s" : ""} · ${sum("n_images")} photos · ${sum("n_annotations")} labels`
+    ? `${homeProjects.length} project${homeProjects.length > 1 ? "s" : ""} · ${sum("n_images")} images · ${sum("n_annotations")} labels`
     : "";
   $("projGrid").innerHTML = `
     <button type="button" class="proj new" id="newProjCard" style="--i:0">
-      <span class="plus" aria-hidden="true">+</span><b>New project</b><span>name it, choose classes, add photos</span>
+      <span class="plus" aria-hidden="true">+</span><b>New project</b><span>name it, choose classes, add images</span>
     </button>` + homeProjects.map((p, n) => projectCard(p, n + 1)).join("");
   updateTrashCount();
   sizeAnts();
@@ -1645,9 +1645,9 @@ async function renameProject(pid) {
 async function deleteProject(pid) {
   const p = homeProjects.find(x => x.id === pid);
   if (!p) return;
-  const what = `${p.n_images} photo${p.n_images === 1 ? "" : "s"} and ${p.n_annotations} label${p.n_annotations === 1 ? "" : "s"}`;
+  const what = `${p.n_images} image${p.n_images === 1 ? "" : "s"} and ${p.n_annotations} label${p.n_annotations === 1 ? "" : "s"}`;
   const note = p.legacy
-    ? "\n\nThis is the project from before projects existed: its database, photos and log are moved out of the data folder."
+    ? "\n\nThis is the project from before projects existed: its database, images and log are moved out of the data folder."
     : "";
   if (!confirm(`Delete "${p.name}" (${what})?${note}\n\nIt is moved to the data folder's trash, not erased, so it can be restored by hand.`)) return;
   const card = document.querySelector(`.proj[data-id="${pid}"]`);

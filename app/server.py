@@ -137,7 +137,14 @@ async def project_guard(request: Request, call_next):
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return (HERE / "static" / "index.html").read_text(encoding="utf-8")
+    """The page. Each file's last-changed time is added to its address, so after
+    an update the browser loads the new file instead of its saved old copy
+    (29 Nov: the export window still showed wording that had been changed)."""
+    html = (HERE / "static" / "index.html").read_text(encoding="utf-8")
+    for name in ("app.css", "app.js"):
+        changed = (HERE / "static" / name).stat().st_mtime_ns
+        html = html.replace(f'"/static/{name}"', f'"/static/{name}?v={changed}"')
+    return html
 
 
 # ---------------------------------------------------------------- projects (home page)
@@ -241,7 +248,7 @@ def close_project_route():
 
 @app.get("/api/projects/{pid}/thumb/{image_id}")
 def project_thumb(pid: int, image_id: int):
-    """One of a project's photos, for the mosaic on its card on the home page."""
+    """One of a project's images, for the mosaic on its card on the home page."""
     try:
         return FileResponse(Store(projects.folder(pid)).image_path(image_id))
     except StoreError as e:
@@ -503,7 +510,7 @@ def ai_detect(q: Detect):
     log.server_event("ai_detect", image=q.image_id, model=q.model, conf=q.conf, ms=r["ms"],
                      n=len(r["suggestions"]), n_guesses=sum(1 for s in r["suggestions"] if s.get("guess")),
                      unsupported=r["unsupported"], n_ignored=len(r["ignored"]),
-                     wait_ms=r.get("wait_ms"))
+                     searches=r["searches"], wait_ms=r.get("wait_ms"))
     return {**r, "model": q.model}
 
 

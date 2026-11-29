@@ -39,7 +39,7 @@
    "precision@35%": 0.0,
    "recall@35%": 0.0,
    "false alarms per image@35%": 0.0,
-   "median s per image": 0.16025,
+   "median s per image": 0.2015,
    "dropped as another name (top)": {
     "person": 20,
     "orange": 16,
@@ -55,7 +55,7 @@
    "precision@35%": 0.0,
    "recall@35%": 0.0,
    "false alarms per image@35%": 0.0,
-   "median s per image": 0.1494,
+   "median s per image": 0.19240000000000002,
    "dropped as another name (top)": {}
   }
  },

@@ -19,6 +19,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageOps
 
 # A spread of easily told-apart colours, assigned to classes in order.
@@ -59,6 +60,41 @@ CREATE INDEX IF NOT EXISTS ann_image ON annotations(image_id);
 
 class StoreError(ValueError):
     """A request the store refuses: bad geometry, unknown id, duplicate name."""
+
+
+# What a PNG can hold as it is. Every other kind of image is converted first.
+PNG_MODES = {"1", "L", "LA", "P", "RGB", "RGBA", "I;16", "I;16B"}
+WITH_ALPHA = {"PA": "RGBA", "RGBa": "RGBA", "La": "LA"}     # keep the transparency
+
+
+def png_ready(img: Image.Image) -> Image.Image:
+    """The image in a form PNG can hold (unchanged if it already is).
+
+    PNG cannot hold CMYK, LAB, 32-bit integer or float images, which are valid
+    TIFFs. Colour images become RGB (a colour profile made for the old form is
+    dropped: it would be wrong for the new one). Numbers are scaled to grey."""
+    if img.mode in PNG_MODES:
+        return img
+    if img.mode in ("I", "F"):
+        return to_grey(img)
+    out = img.convert(WITH_ALPHA.get(img.mode, "RGB"))
+    out.info.pop("icc_profile", None)
+    return out
+
+
+def to_grey(img: Image.Image) -> Image.Image:
+    """Scale a 32-bit integer or float image to 8-bit grey: its lowest value
+    becomes black, its highest white. Pillow's own convert("L") cuts off every
+    value outside 0-255 instead, so most such images would turn out all black or
+    all white. Missing values (NaN, infinity) become black."""
+    a = np.asarray(img, dtype=np.float64)
+    ok = np.isfinite(a)
+    out = np.zeros(a.shape, dtype=np.uint8)
+    if ok.any():
+        lo, hi = a[ok].min(), a[ok].max()
+        if hi > lo:
+            out[ok] = np.rint((a[ok] - lo) / (hi - lo) * 255).astype(np.uint8)
+    return Image.fromarray(out)
 
 
 class Store:
@@ -136,27 +172,35 @@ class Store:
     def add_image(self, data: bytes, name: str) -> dict:
         """Store an uploaded image. EXIF rotation is applied once, here, so the
         pixels on disk, the browser's view and the stored coordinates all agree:
-        otherwise a phone photo can display rotated while its labels are not."""
+        otherwise a phone photo can display rotated while its labels are not.
+
+        JPEGs are stored as JPEG, everything else as PNG (see png_ready). Any
+        failure is a StoreError, so the server rejects this one file and carries
+        on with the rest of the upload."""
         try:
             img = Image.open(io.BytesIO(data))
             img.load()
+            fmt = img.format  # read before exif_transpose, which returns a new image without it
+            img = ImageOps.exif_transpose(img)
+            ext = ".jpg" if fmt == "JPEG" else ".png"
+            if ext == ".png":
+                img = png_ready(img)
+            elif img.mode not in ("RGB", "L"):
+                img = img.convert("RGB")
         except Exception:
             raise StoreError(f"'{name}' is not an image this server can read") from None
-        fmt = img.format  # read before exif_transpose, which returns a new image without it
-        img = ImageOps.exif_transpose(img)
-        ext = ".jpg" if fmt == "JPEG" else ".png"
-        if ext == ".jpg" and img.mode not in ("RGB", "L"):
-            img = img.convert("RGB")
         with self._db() as db:
             cur = db.execute(
                 "INSERT INTO images (file, name, width, height, added_at) VALUES (?, ?, ?, ?, ?)",
                 ("", name, img.width, img.height, time.time()))
             image_id = cur.lastrowid
             file = f"{image_id}{ext}"
-            if ext == ".jpg":
-                img.save(self.images_dir / file, quality=95)
-            else:
-                img.save(self.images_dir / file)
+            path = self.images_dir / file
+            try:
+                img.save(path, **({"quality": 95} if ext == ".jpg" else {}))
+            except Exception:       # leaving the `with` by an error also undoes the new row
+                path.unlink(missing_ok=True)
+                raise StoreError(f"'{name}' could not be saved") from None
             db.execute("UPDATE images SET file = ? WHERE id = ?", (file, image_id))
         return self.image(image_id)
 

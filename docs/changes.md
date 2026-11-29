@@ -646,7 +646,7 @@ What carries over into the photo app as *ideas*, not code:
 
 # Phase 1 (photo) — Manual annotation core, with Phase 2 export
 
-*17 November 2026: code written, **not yet run**. Yuvraj runs it.*
+*Written 17 November 2026; **run and used by Yuvraj** (17 Nov; both studies 25 Nov).*
 
 ## 1. Initial build
 
@@ -703,7 +703,8 @@ choose the class for the next shape, and new shapes are no longer auto-selected.
 
 # Phase 3 — AI assist: click-to-segment
 
-*17 November 2026: code written, **not yet run**. Yuvraj runs it.*
+*Written 17 November 2026; **run by Yuvraj** (first real use 17 Nov, below) and
+measured (Phase 5 §4).*
 
 ## 1. Initial build
 
@@ -856,7 +857,8 @@ report.
 
 # Phase 4 — AI assist: auto-suggest, two detectors, and the UI redesign
 
-*17 November 2026: code written, **not yet run**. Yuvraj runs it.*
+*Written 17 November 2026; since **run by Yuvraj** and measured (Phase 5 §4). The
+synonym list described below was removed in Phase 4g.*
 
 ## 1. Initial build
 
@@ -940,7 +942,8 @@ practical argument for YOLOE, and the comparison the evaluation can show.
 
 # Phase 4b — Class picker and AI transparency (25 November 2026)
 
-*Code written, **not yet run**. Yuvraj runs it.*
+*Written and **run by Yuvraj** on 25 Nov (used in the balanced study). Phase 4g
+later removed the quick sets and label lists; Phase 4h made decoys automatic.*
 
 ## 1. Initial build
 
@@ -1268,7 +1271,8 @@ label format. It also gives ready-made figures for the report.
 
 # Phase 5 — Evaluation
 
-*25 November 2026: notebooks written, **not yet run**. Yuvraj runs them.*
+*Notebooks written and **run by Yuvraj** on 25 November 2026 (results in §4).
+Notebook 03 was re-run on 28 Nov and gave the same results (Phase 6 §3).*
 
 ## 1. Initial build
 
@@ -1360,8 +1364,11 @@ tool picks, Accept all, list accept/reject, the Suggest button, detector or
 confidence changes. It skips actions already counted as a key press. Notebook 03
 now reports **all actions per found object** and **seconds per required object**.
 
-**(f)** Manual runs **first**, so practice helps the manual run, and any measured
-saving is an underestimate.
+**(f)** **Not solved; a limit of the study.** Manual ran **first**, so practice may have
+helped the assisted run, which came second. The measured saving may therefore be too
+large. A second person doing assisted first, then manual, would help balance this.
+*(Corrected 29 Nov: this entry, the limits in §4 and notebook 03 had said the opposite,
+that practice favours manual. No numbers change.)*
 
 ## 4. Results (25 November 2026)
 
@@ -1375,7 +1382,9 @@ saving is an underestimate.
     | Mean IoU | 0.569 | 0.654 | 0.728 | 0.758 | 0.775 | 0.779 |
 
   - NoC@85 = 3.45; 52% of objects reach 85% within 5 clicks. NoC@90 = 4.09 (34%).
-  - By size, 5 clicks: large 0.83, medium 0.78, small 0.71.
+  - By size, 5 clicks: large 0.83, medium 0.78, small 0.70. *(Corrected 29 Nov: small
+    was 0.71. Elsewhere, the 5-click mean, 0.7748, was rounded twice to 0.78; with two
+    decimals it is 0.77.)*
   - Image encode: median 0.83 s. Each click: 0.07 s.
 - **Detectors:**
 
@@ -1387,9 +1396,12 @@ saving is an underestimate.
   YOLO11n's 0.488 is above its published full-COCO AP of 0.395. That is the
   variance of a 100-image sample, not a better model.
 - **YOLO → SAM:** a correct suggestion's outline scores IoU 0.786 (YOLO11n) or
-  0.780 (YOLOE); 71% of them score ≥ 0.75.
+  0.780 (YOLOE); 71% (YOLO11n) and 70% (YOLOE) of them score ≥ 0.75. *(Corrected
+  29 Nov: this had said 71% for both.)*
 
-**Effort** (notebook 03; one person, 10 + 10 images, manual first):
+**Effort, first analysis of the pilot** (notebook 03; one person, 10 + 10 images,
+manual first). *The assisted time here, and the "about 3×" below, are from before
+the two fixes further down. Use "Results after both fixes" (pilot: 6.8 s, 3.6×).*
 
 | | Manual (A) | Assisted (B) |
 |---|---|---|
@@ -1509,16 +1521,20 @@ saving is an underestimate.
   - One participant and 20 images.
   - The halves are different images, so difficulty differs (30 vs 26 required
     objects).
-  - Manual went first: the learning effect favours manual.
-  - Report these as a small pilot study, not a general result. A second person doing the swap (A assisted, B manual)
-would cancel image difficulty too; the protocol in notebook 03 says so.
+  - Manual went first: practice may have favoured assisted, which came second, so the
+    measured saving may be too large.
+  - Report these as a small pilot study, not a general result. A second person doing
+    the swap (A assisted first, then B manual) would help balance both practice and
+    image difficulty; the protocol in notebook 03 says so.
 
 ---
 
 # Phase 5b — Training our own YOLO11n: from scratch vs pretrained (27 November 2026)
 
-*Prepared 27 Nov, **not yet run**. Runs on the university data lab (GPU), after the
-repository is on GitHub.*
+*Prepared 27 Nov. **Started on the university data lab (GPU) that evening, then
+stopped before the runs finished: paused, no results.** Notebook 04 has not been
+run. The first version below (5 classes) was later replaced by 80 classes
+(§3 (d)).*
 
 ## 1. Initial build
 
@@ -1665,9 +1681,7 @@ now **two notebooks**, and all evaluation lives in `eval/`:
   the data lab's Jupyter lacks `ipywidgets`. Added a **"Watch live" cell** after
   Status: the status table plus each run's newest progress line, refreshed
   every 30 s; stopping it does not stop training. (When inserting it, the
-  `
-`/`
-` in one line were turned into real line breaks by shell escaping;
+  newline escapes in one line were turned into real line breaks by shell escaping;
   caught by the compile check and rebuilt from raw strings.)
 - **Back to training inside the notebook (27 Nov, Yuvraj).** The background
   processes were hard to follow: no progress bar in the notebook, Status/Watch
@@ -1699,7 +1713,7 @@ now **two notebooks**, and all evaluation lives in `eval/`:
 
 # Phase 4g — No hard-coded labels (28 November 2026)
 
-*Written 28 Nov; syntax-checked, **not yet run**. Yuvraj runs it.*
+*Written 28 Nov; **tested by Yuvraj** the same day.*
 
 ## 1. Initial build
 
@@ -1722,7 +1736,9 @@ only picker shortcuts and a name-matching aid, but they read as "built around CO
   need, any names, for any kind of image". The detector's names are a collapsed,
   optional *shortcuts* section (alphabetical; no groups, no quick sets).
 - Check: the 80 COCO names, read from `instances_val2017.json`, searched as quoted
-  strings in every `app/` file: **0 hits** (comments reworded too).
+  strings in every `app/` file: **0 hits** (comments reworded too). *(True on 28 Nov,
+  before `detector_groups.json` and later comments. See "requirements check", 29 Nov,
+  Phase 6.)*
 
 ## 2. Issues faced
 
@@ -1756,7 +1772,7 @@ anything else under "Other". The code still contains no label name (re-checked:
 
 # Phase 5c — Does the AI help on a new domain? (28 November 2026)
 
-*Written 28 Nov; compiles, **not yet run**. Yuvraj runs it (CPU, ~5–10 min).*
+*Written and **run by Yuvraj** on 28 Nov (laptop CPU); results in §4.*
 
 ## 1. Initial build
 
@@ -1802,14 +1818,17 @@ from the browser. Certificate checking was deliberately left on.
 
 | | 1 click | 2 | 3 | 5 | box | NoC@85 | reach 85% in 5 |
 |---|---|---|---|---|---|---|---|
-| COCO photos (02) | 0.57 | 0.65 | 0.73 | 0.78 | 0.78 | 3.45 | 52% |
+| COCO photos (02) | 0.57 | 0.65 | 0.73 | 0.77 | 0.78 | 3.45 | 52% |
 | **Kvasir polyps** | **0.36** | **0.64** | **0.72** | **0.81** | **0.85** | **3.01** | **74%** |
 
 - The first click is bimodal: half the polyps get IoU < 0.2 (SAM picks the wrong
   extent of a soft-edged object), 28% get ≥ 0.7. One more click fixes it: median IoU
   0.19 → 0.70 (2 clicks) → 0.88 (5 clicks); **from a box, median 0.90**.
-- From 2 clicks on, polyps are outlined **as well as or better than COCO objects**,
-  and more reach 85% IoU. Speed unchanged: encode 0.8 s, 0.06 s per click.
+- **At 2 and 3 clicks, polyps score just below COCO objects** (0.64 vs 0.65, then
+  0.72 vs 0.73). **They score higher at 5 clicks** (0.81 vs 0.77) **and from a box**
+  (0.85 vs 0.78), and more reach 85% IoU within 5 clicks (74% vs 52%). Speed
+  unchanged: encode 0.8 s, 0.06 s per click. *(Corrected 29 Nov: this had said "as
+  well as or better" from 2 clicks on.)*
 - Practical advice for new domains (GUIDE/report): drag a box, or expect a second click.
 
 **YOLOE with the typed label "polyp": it knows *where*, but is not confident:**
@@ -1832,7 +1851,8 @@ from the browser. Certificate checking was deliberately left on.
 
 # Phase 4h — New-domain fixes: automatic decoys, best guesses (28 November 2026)
 
-*Written 28 Nov after eval/05's results; compiles, **not yet run**. Yuvraj runs it.*
+*Written 28 Nov after eval/05's results; **run and measured by Yuvraj** the same day
+(§4).*
 
 ## 1. Initial build
 
@@ -1984,6 +2004,285 @@ have a readable database (one is the 17 Nov practice project, 15 images).
 
 ---
 
+# Phase 4k — Guesses when known and new labels are mixed (29 November 2026)
+
+*Written 29 Nov; **run by Yuvraj** the same day, in the app (§4) and in eval/05 part F
+(§5). Accept all was tested later (§6).*
+
+## 1. Initial build
+
+Yuvraj tested a label outside COCO's 80 classes, "dragon fruit", in a Boxes project
+that also had "bicycle". **No guesses appeared**, although the docs promised up to 3
+for such a label. The log agrees: all three YOLOE runs on the two dragon fruit photos
+have `n_guesses: 0` and 2–3 ignored objects.
+
+- **A second search** (`Detector.detect`). When new labels are prompted together
+  with other names (known labels or decoys), YOLOE also searches for the new labels
+  alone. It shows up to 3 boxes per new label and skips repeats (same label,
+  IoU > 0.5) of a first-search suggestion.
+- **All boxes of the second search are guesses, whatever their score**, because
+  nothing guards that search against wrong names. So Accept all never takes them.
+  The first search still uses decoys as before.
+- **Log and panel:** `ai_detect` gets `searches` (1 or 2). The panel says "guess"
+  instead of "low-confidence guess", because a guess can now have a high score.
+- **eval/05, part F:** the labels "bicycle" + "polyp" on the same 100 images, compared
+  with part D ("polyp" alone). It also counts the false bicycle boxes and measures
+  the time per image. Writes `app_mixed.json`. The existing cells are unchanged.
+
+## 2. Issues faced
+
+**(a) Why guesses can go missing.** One known label turns the decoys on. In the
+installed Ultralytics code, a new label's boxes can then be lost in three ways, all
+before Kontur picks its guesses: each box keeps only its best-scoring name; with
+decoys on, overlapping boxes are removed across all names; and at most 100 boxes are
+kept. The log does not save the removed boxes, so which of these happened here is
+unknown. Part D missed this because it used only one label.
+
+**(b) No decoys, same problem.** If all 80 of YOLO11n's names are labels, there are
+no decoys, but those labels can still hide a new one.
+
+**(c) Changing label names is slow.** Ultralytics drops its predictor on every
+change, and building a new one copies the model. Two label lists would mean two
+rebuilds for every image. The 600 MB text encoder was attached to the model, so it
+was part of what gets copied.
+
+**(d) The measured results must not change.**
+
+## 3. How it was solved
+
+**(a, b)** The second search depends on whether new labels share the first search
+with **any** other names, not on whether decoys are on.
+
+**(c)** `_predict_yoloe` keeps the two most recently used predictors, one per label
+list, and puts the right one back. Each has its own copy of the names. If
+Ultralytics rebuilds one by itself, Kontur clears both and sets the names again, so
+that result is never used. The text encoder is attached only while names are
+embedded. The first image after a label change is still slow, because a predictor
+has to be built for each new label list.
+
+**(d)** With only known or only new labels there is still one search with the same
+settings (the predictor handling in (c) is new for every project). This covers
+notebook 02 (80 known names) and eval/05 parts B (no guesses) and D ("polyp" alone).
+Their results should therefore stay the same; re-running notebook 05 checks its own.
+
+**Known cost:** suggestions are slower in mixed projects (times in §4 and §5). An
+image without the new object can also show up to 3 wrong guesses for each new label;
+how often this happens has not been measured yet.
+
+## 4. First app test (29 November 2026)
+
+Yuvraj's two dragon fruit photos, from the project's log (YOLOE, asked at 15%):
+
+| Version and labels | Searches | Guesses: whole-and-cut photo | Guesses: other photo | YOLOE time |
+|---|---|---|---|---|
+| Before the fix, bicycle + dragon fruit | 1 | **0** (both runs) | **0** | 0.46–0.49 s (whole-and-cut photo) |
+| Before the fix, dragon fruit alone | 1 | 3 | 1 | 0.29 s (other photo) |
+| **After the fix, bicycle + dragon fruit** | **2** | **3** | **1** | 0.63–0.74 s (both photos) |
+
+Times leave out runs where YOLOE was being set up for new label names.
+
+*The original log no longer exists:* project 9 was permanently deleted on 29 Nov, after
+these numbers were read from it. To repeat the test, use the same two photos: the
+"before" rows need the code from commit `1af2ca8`, and the "after" row needs the current
+code.
+
+- **The cause is confirmed:** before the fix, removing "bicycle" (which also turns
+  the decoys off) brought the guesses back. After the fix they appear with "bicycle"
+  still there, in the same numbers. Which of the three ways in §2 (a) hid them is
+  still unknown.
+- **The scores are tiny:** Yuvraj accepted 3 of the 4 guesses; they scored 0.059,
+  0.008 and 0.071. A normal cut-off (15% or 35%) would have hidden all three.
+- **The known label still works:** on the bicycle photo, YOLOE suggested the bicycle
+  at 93% (accepted), with no wrong dragon fruit guess.
+- **The first run after a restart is slow:** the browser waited 9.0 s on the bicycle
+  photo (1.2 s in the two searches); the rest includes preparing the label names.
+- **This is a first check, not a measurement:** three photos and one new label. Part F
+  (§5) uses 100 images.
+
+## 5. Results: eval/05 part F (29 November 2026)
+
+Yuvraj re-ran the whole notebook after a kernel restart (CPU; 100 images, 109 polyps).
+
+**Parts A, B and D did not change.** Every quality number in the saved result files is
+the same as on 28 Nov, and part B's saved detections are identical. Only times
+differ. Part C again had no suggestion at 35% to test. So the new predictor handling
+did not change these results. Notebook 02 (COCO) was not re-run.
+
+**Part F, polyp boxes shown in the app:**
+
+| | "polyp" alone (part D) | **"bicycle" + "polyp" (part F)** |
+|---|---|---|
+| Images with any polyp box | 98 | **98** |
+| First polyp box is right (of all images) | 59% | **59%** |
+| Polyps found (recall) | 73% | **73%** |
+| Polyp boxes that are right (precision) | 28% | **28%** |
+| Polyp boxes per image | 2.81 | **2.81** |
+| False bicycle boxes (all 100 images) | – | **0** |
+
+- **Adding a known label no longer hides the new one.** All six polyp results shared by
+  both parts are the same. All 100 images were searched twice.
+- **Why they match:** the second search is for "polyp" alone, as in part D. So part F
+  checks that the fix works; it is not new evidence that guesses are accurate. Most
+  guesses are still wrong (28% precision).
+- **The old app was not run with these two labels,** so part F has no direct "before".
+  The old app's problem is shown by the dragon fruit test (§4). Part B (decoys on, no
+  guesses) shows decoys hiding polyps.
+- **Slower:** the two searches took a median of **0.91 s** per image (slowest 1.25 s).
+  In the same run, part B's single search took **0.19–0.20 s**. That is over 4× as
+  long, not the expected 2×; the cause is unknown. The app test took 0.63–0.74 s
+  (§4). Times also vary between runs, so treat them as rough.
+- **Not measured:** every Kvasir image has a polyp, so this test cannot show how often
+  wrong guesses appear when the object is **not** in the image. It also has only one
+  known and one new label, and no real bicycles.
+
+## 6. Accept all (29 November 2026)
+
+**Yuvraj tested Accept all: it does not accept guesses.** The user has to accept each
+one.
+
+- **What the log can show:** when only guesses are on screen, the app says "only guesses
+  shown: accept them one by one" and stops before it logs anything. So the log has no
+  entry for the test. All 15 accepted suggestions in the "tiff test" project (the only
+  project left when its log was checked) were guesses accepted with a click.
+- **What it does not show:** that project has only new labels (dragon fruit and polyp),
+  and all 18 YOLOE runs searched once. So the log has no test with guesses from the
+  second search, or with guesses and normal suggestions on screen together. The code
+  (`acceptAllSugs`) skips every box marked `guess`, whichever search it came from.
+
+---
+
+# Phase 4l — Special TIFFs, and "images" instead of "photos" (29 November 2026)
+
+*Written 29 Nov. The conversion was tested outside the app, then **Yuvraj tested the
+upload in the app** the same day: it works (§4).*
+
+## 1. Initial build
+
+Both changes came from the requirements check (Phase 6) and were requested by Yuvraj.
+They support the professor's "any image domain" rule.
+
+- **Special TIFFs** (`app/store.py`). `png_ready` converts images PNG cannot hold:
+  CMYK, LAB and other colour types become RGB (transparency is kept). `to_grey` scales
+  32-bit integer and float images to 8-bit grey, from the lowest value (black) to the
+  highest (white); missing values become black. Types PNG can hold are not converted.
+- **One bad file no longer stops an upload.** If an image cannot be read, rotated,
+  converted or saved, `add_image` raises a `StoreError`. The server then rejects only
+  that file, as it already did for files it could not open. If saving fails, the
+  partly written file is deleted and its database row is undone.
+- **"images" instead of "photos"** wherever the app shows text: buttons, messages, the
+  home page, the export dialog and the README inside the export zip. The "Photos with
+  labels drawn" format is now **"Images with labels drawn"**. Upload messages say
+  "could not be added", because saving can fail as well as reading.
+- **Not changed:** file names, export format keys (such as `preview`), API routes and
+  log event names, so old projects and the study data still work.
+
+## 2. Issues faced
+
+**(a) The obvious fix would have ruined 32-bit images.** Pillow's `convert("L")` cuts
+off every value outside 0–255. In a test, a smooth ramp of 16 shades kept only 2, or
+1 if it had missing values. The upload would have worked, but the image would have
+been useless.
+
+**(b) Colour profiles.** Pillow copies an image's colour profile into the PNG. After
+conversion, a CMYK profile would be wrong for the new RGB image.
+
+**(c) An error could leave a broken file behind**, for example if saving failed
+halfway.
+
+## 3. How it was solved
+
+**(a)** `to_grey` scales the values instead of cutting them off.
+
+**(b)** The old profile is removed when an image's colours are converted. The
+conversion does not use the profile, so colours can differ slightly.
+
+**(c)** The partly written file is deleted, and the error undoes the new row.
+
+**Tested outside the app:** the conversion code was first run in a separate script
+with small images in memory, then copied unchanged into `store.py`:
+
+- **Scaling:** float and 32-bit integer ramps kept all 16 shades in the right order; a
+  ramp over the full 32-bit range kept all 64. Missing values became black, and an
+  image with no valid values, or only one value, became all black. There were no
+  NumPy warnings.
+- **Colours:** CMYK cyan and black and LAB grey gave the expected RGB colours.
+- **Files:** every result could be saved as PNG and read by OpenCV, which is how the
+  models read images. The size of every TIFF tested stayed the same. The profile in a
+  CMYK file was not copied.
+- **Other types:** the eight types PNG can hold were not converted, and six other
+  unusual types could be saved after conversion.
+
+**Not tested:** an error while **saving** a file (the app test covers a file that could
+not be read), large files, real print or scientific files, and how accurate the AI is
+on converted images.
+
+**Limits:** the stored copy loses the original 32-bit numbers. One extreme value (such
+as a "no data" code) can hide the rest. 16-bit grey images are still stored unchanged
+and may look very dark.
+
+**For the app test:** `data/tiff_test/` (not in git) has six images made from one of
+Yuvraj's test photos: a JPEG and CMYK, LAB, float, 32-bit integer and 16-bit TIFFs. It
+also has a deliberately broken file in the middle.
+
+## 4. App test (29 November 2026)
+
+Yuvraj added the `data/tiff_test/` folder to a new Boxes project. He confirmed six
+images and one rejected file; the project's log and stored files agree:
+
+| File | Result |
+|---|---|
+| `1_normal.jpg` | added (RGB) |
+| `2_cmyk.tif`, `3_lab.tif` | added, stored as RGB |
+| `4_broken.tif` | **rejected; the files after it were still added** |
+| `5_float32.tif`, `6_int32.tif` | added, stored as 8-bit grey using the full range 0–255 (249 shades) |
+| `7_grey16.tif` | added, stored as 16-bit grey |
+
+All six kept their size (900×735).
+
+- **The AI tools run on the converted images.** He used AI box on the CMYK image and
+  accepted suggestions on the LAB, float and 32-bit integer images, and on the 16-bit
+  one. This shows that they work together, not how accurate they are. AI box was not
+  used on the LAB, 32-bit or 16-bit images.
+- **YOLOE was less sure about the grey copies:** his accepted dragon fruit guesses scored
+  11.5% and 1.6% on the normal image, but 0.3–0.5% on the 32-bit and 16-bit grey
+  versions. The boxes were not compared, and this is only one image. Missing colour is
+  a possible reason.
+- **Other images in the same project:** he added four Kvasir images and the label
+  "polyp", and accepted guesses on all four. The export also ran, with all 10 images
+  and five formats. The log has **five** exports on the server but only **three** from
+  the browser; the reason is unknown.
+
+---
+
+# Phase 4m — The browser loads updated files (29 November 2026)
+
+*Written 29 Nov; **tested by Yuvraj** the same day: it works (§3).*
+
+## 1. Initial build
+
+`index()` in `app/server.py` adds each file's last-changed time to the addresses of
+`app.css` and `app.js`, for example `/static/app.js?v=<time>`. The files themselves are
+still served in the same way.
+
+## 2. Issues faced
+
+After Phase 4l, Yuvraj still saw "photo" among the formats in the export window. But
+`app.js` already said "Images with labels drawn", and no visible "photo" text was left
+in the app. The likely cause, not proven, is that the browser used an old saved copy of
+`app.js`: its address never changed, and the server does not tell the browser to check
+for a newer version. The same could happen to anyone who updates Kontur.
+
+## 3. How it was solved
+
+When a file changes, its address changes too, so the browser has to load the new one.
+*Instead of asking users to press Ctrl+F5:* users should not need to know about this.
+
+**Tested:** Yuvraj was asked to restart Kontur and press F5 (not Ctrl+F5). He confirmed
+that the export window then said "Images with labels drawn". This supports the old saved
+file as the cause, but does not prove it, because Kontur was restarted too.
+
+---
+
 # Phase 6 — Report and submission
 
 ## 1. Initial build
@@ -2078,15 +2377,108 @@ and `phase.md` (6 = report, 7 = satellite).
 
 - (a) Yuvraj re-runs notebook 03 with `RUN = "pilot"` and `RUN = "balanced"`
   before any effort number goes into the report.
+  **Done 28 Nov, run by Claude at Yuvraj's request** (notebook code unchanged; study
+  databases and logs unchanged, checked by SHA-256). Both runs reproduce the Phase 5 §4
+  results table:
+
+  | | Seconds per found object, manual → assisted | Speed-up | Actions, manual → assisted | Found | Outline IoU |
+  |---|---|---|---|---|---|
+  | Pilot | 24.4 → 6.8 | 3.6× | 41.4 → 0.5 | 77% → 65% | 0.765 → 0.784 |
+  | Balanced | 21.3 → 10.0 | 2.1× | 40.4 → 3.9 | 71% → 80% | 0.824 → 0.784 |
+
+  In the old balanced CSV, five assisted images were each 30 s too long (the revisit
+  gap), which explains 19.4 s against 10.0 s. The balanced files and the notebook's
+  saved outputs are refreshed. The pilot now writes `effort_per_image_pilot.csv`,
+  `effort_per_class_pilot.csv` and `effort_pilot.png`; the older `effort_per_image.csv`
+  and `effort.png` were not updated by this run and must not be used.
 
 ---
 
-- **28 Nov, evening: session handover.** Pushed up to `07cfe32`. Not yet pushed: Phase 4i
+- **28 Nov, evening: session handover.** *(Out of date: 4i and 4j were then approved and
+  pushed as `1af2ca8`, and notebook 03 was re-run that day.)* Pushed up to `07cfe32`.
+  Not yet pushed: Phase 4i
   (project type; two bugs found in testing and fixed), Phase 4j (navigation bar, Trash page;
   untested), eval/05 part E pictures, README and phase.md status. Still to do before the
   deadline (Mon 30 Nov 23:59): test 4i/4j and push; re-run notebook 03 (pilot + balanced);
   report §6–10 + abstract and the general-purpose revisions of §1–5. Training B/C paused
   (optional).
+- **29 Nov: outdated documentation fixed** (Yuvraj's request; checked against the code,
+  no app code changed):
+  - **Dates and status:** README, report and outline now say 30 Nov; phases run or
+    tested no longer say "not yet run"; notebook 03's re-run is recorded.
+  - **Features:** project types, Edit / Outline / AI box, and the Trash page and its
+    API are described. Deleted projects are not "never erased" any more: Delete
+    forever and Empty trash erase them. The export API defaults to seven formats,
+    not six. `design.md` gains decisions 15–17.
+  - **Boxes projects:** accepting a suggestion saves the detector's box; SAM is not
+    used.
+  - **Best guesses:** up to 3 per new label, from boxes below 15%. *(Wrong for
+    projects that mix known and new labels: they could get none. See Phase 4k.)*
+  - **Training:** `tech.md` and the report said no training was ever done, and the
+    README said our weights were in `training/trained/`. Now: the app uses only the
+    models as downloaded; our own training was started, then paused, with no results.
+    (The 27 Nov notes above that say "never retrained" were written before that
+    training started; they are about the app's models.)
+  - **Evidence:** the claim about polyps from 2 clicks on is corrected (Phase 5c §4).
+    The README now gives the pilot's lower coverage, the 28% precision of the
+    new-domain suggestions and the practice effect, and credits Kvasir-SEG.
+  - **Public repository:** the README says `report/` and `archive/` are not in it.
+  - **Report:** only outdated facts in §1–5 and the outline were corrected. The
+    general-purpose rewrite, §6–10 and the abstract were still to do at this point.
+- **29 Nov, later: report §6–10 drafted** (Yuvraj's request), with Figures 4–8, Tables
+  1–8 and references [15]–[17]. Numbers come from `eval/results/`, recalculated where
+  they were only in notes; the dragon fruit results are from the app's log. Points
+  the report says plainly:
+  - **The balanced study's speed-up depends on the revisit rule:** 1.1× without it
+    (19.4 s), 2.1× with it (10.0 s). It was added after seeing the data, but the log's
+    clock supports it (checked 29 Nov). The assisted part lasted 161 s (browser time,
+    from switching to assisted mode to the last event). The image times add up to
+    159.9 s with the rule, but 309.9 s without it, which is impossible.
+  - **Checked in the study logs:** both studies used YOLOE and the class picker. *Accept
+    all* accounts for all 22 accepted suggestions in the pilot, and 21 of 24 in the
+    balanced study, which started about 20 minutes after the pilot ended.
+  - **Best guesses were designed and measured on the same 100 Kvasir images,** so 73%
+    recall and 28% precision are not an independent test.
+  - **NoC stops at 5 clicks,** and an object that never reaches the target counts as 5.
+  - The only participant also developed Kontur; manual came first; every Kvasir image
+    has a polyp; YOLOE's training data was not checked for overlap with COCO, so its
+    COCO result is not described as zero-shot.
+  - **Still to do:** the abstract, the general-purpose rewrite of §1–5, screenshots,
+    the surname and a check of the references.
+- **29 Nov, later: requirements check** (Yuvraj's request: compare the brief, the rules
+  email and the 28 Nov scope email with Kontur, then update the documents). Read from
+  the code, not from the docs; **no app code changed**. The result is in `phase.md`,
+  "Requirements check".
+  - **Every technical requirement has a working solution.** The written justification
+    is in the report, which is still in progress.
+  - **Bug found (fixed later that day in Phase 4l): some TIFFs stop an upload.** `Store.add_image` saves every
+    non-JPEG image as PNG, but PNG cannot store CMYK, 32-bit integer, float or LAB
+    images. A small Pillow-only test failed for all four; the app itself was not run.
+    From the code: the error is not a `StoreError`, so the server does not reject just
+    that file. The request fails and the browser stops uploading. Images saved earlier
+    in the same request stay on the server, but may not show until the page is
+    reloaded.
+  - **The "0 label names" claim (Phase 4g) is out of date.** It counted quoted COCO
+    names in the app's code. Comments added later in `models.py` quote four as
+    examples ("person", "bicycle", "orange", "cake"). The code does not use them as a
+    label list. `app/detector_groups.json`, also in `app/`, contains all 80 names to
+    group the optional shortcuts. The documents now say this.
+  - **No hosted AI service:** nothing in `app/` calls one. The app loads Google Fonts,
+    and Ultralytics downloads missing model files.
+  - **Not tested:** a fresh install from GitHub. The README had no steps for getting
+    the code or creating the environment; these are added now but not tested.
+  - **AI help:** the emails do not say whether AI help with writing is allowed or must
+    be declared. Yuvraj needs to check.
+  - **Clean-up:** reading the balanced study's database left two temporary SQLite files
+    (`annotator.db-shm` and an empty `annotator.db-wal`). Both were removed; the
+    databases and logs still match their earlier SHA-256 values.
+
+---
+
+- **29 Nov: GitHub update** (approved by Yuvraj). One commit on top of `1af2ca8` with 23
+  files: the app changes of Phases 4k–4m, notebooks 03 and 05 with their new results,
+  the README and all six documents. The report stays out of the repository. Next: test
+  a fresh install from GitHub.
 
 ---
 

@@ -4,8 +4,9 @@ Every choice has a reason. The brief requires each to be justified in the report
 what problem it solves for the user, and why this model or approach. So the reason
 is written down next to the choice.
 
-> **Status, 25 Nov 2026.** Every choice below is in use in the built, working
-> app or in the evaluation.
+> **Status, 29 Nov 2026.** Every choice below is in use in the built, working
+> app or in the evaluation. Our own training (Phase 5b) is optional and paused;
+> the app does not use it.
 
 ## Summary
 
@@ -15,14 +16,14 @@ is written down next to the choice.
 | Web back end | FastAPI + Uvicorn | 1 | in code |
 | Front end | Plain HTML + JavaScript + Canvas 2D, no framework, no build step | 1 | in code |
 | Storage | SQLite (Python standard library) + image files on disk | 1 | in code |
-| Image handling | Pillow (EXIF rotation, masks) | 1–2 | in code |
+| Image handling | Pillow (EXIF rotation, masks, converting special TIFFs); NumPy scales 32-bit images to grey | 1–2, 4l | in code |
 | Export formats | COCO JSON, YOLO detection + segmentation datasets, Pascal VOC XML, PNG masks, CSV, preview JPEGs; the user picks | 2, 4f | in code |
-| Projects | One folder per project + a JSON registry | 4d | in code |
+| Projects | One folder per project + a JSON registry (name, type) | 4d, 4i | in code |
 | Model library | Ultralytics (for both models below) | 3–4 | in code (P3) |
 | Click-to-segment | **MobileSAM** (SAM 2.1-tiny via `--sam`) | 3 | in use; encode 0.83 s, click 0.07 s (CPU) |
 | Auto-suggest | **YOLO11n** (COCO, 80 classes) **and YOLOE-11s** (open vocabulary), chosen in the UI | 4 | in use; 0.06 s / 0.19 s per image (CPU) |
 | UI type | IBM Plex Sans / Sans Condensed / Mono; Big Shoulders Display for the name and headings (4e); Google Fonts, falling back to system fonts | 4, 4e | in code |
-| Runtime | PyTorch 2.14.1, probably the CPU build | 3–4 | installed |
+| Runtime | PyTorch 2.14.1, CPU build | 3–4 | in use |
 | Evaluation | pycocotools, numpy, matplotlib | 5 | installed |
 
 ---
@@ -68,6 +69,21 @@ Uploads are decoded once, EXIF orientation is applied, and the corrected image i
 stored. A phone photo then has the same orientation in the browser, in the stored
 coordinates and in the export. Pillow also rasterises polygons into the PNG masks.
 
+**Image types.** JPEGs are stored as JPEG and everything else as PNG, which browsers
+and the models can read. PNG cannot hold CMYK, LAB, 32-bit integer or float images, so
+they are converted first (Phase 4l):
+
+- **CMYK and LAB → RGB**, with Pillow.
+- **32-bit integer and float → 8-bit grey**, scaled with NumPy from the lowest to the
+  highest value. *Not Pillow's own `convert("L")`:* it cuts off every value outside
+  0–255. In a small test, a smooth ramp of 16 shades was left with at most 2.
+  *Trade-off:* the stored copy loses the original numbers, and one extreme value can
+  hide the rest.
+
+These conversions passed small tests outside the app and one upload test in it
+(Phase 4l §4). Other types PNG can hold, including 16-bit grey, are stored unchanged. Pillow does
+not open PDF, and HEIC and DICOM need extra packages.
+
 ## Export: the user picks the formats
 
 "Usable output" means usable by other tools without conversion. Different tools
@@ -82,8 +98,8 @@ want different formats, so the user ticks the ones they need (Phase 4f):
 - **Pascal VOC XML** serves older detectors and TensorFlow Object Detection.
 - **PNG masks** suit semantic segmentation.
 - **CSV** suits spreadsheets and quick analysis.
-- **Photos with labels drawn** are for people (checking, sharing, report
-  figures), never for training: a model needs the clean photo plus the label
+- **Images with labels drawn** are for people (checking, sharing, report
+  figures), never for training: a model needs the clean image plus the label
   as numbers.
 
 Every image keeps one export name across all formats.
@@ -95,7 +111,8 @@ Each project is its own folder with the old layout (`annotator.db`, `images/`,
 table: that would have changed the store, every query and the evaluation
 notebooks three days before the deadline. With folders, `Store` and `EventLog`
 did not change, old data and the study folders keep working as they are, and
-deleting a project is one folder move to `trash/`.
+deleting a project is one folder move to `trash/`. The Trash page can restore it
+or delete it for good.
 
 ## Big Shoulders Display (4e)
 
@@ -105,8 +122,8 @@ in IBM Plex. Open Font License, from Google Fonts.
 
 ## Ultralytics as the model library
 
-Both planned models load through one library: `SAM("mobile_sam.pt")` and
-`YOLO("yolo11n.pt")`. Weights download on first use, and it is already installed.
+All three models load through one library: MobileSAM with its SAM `Predictor`,
+YOLO11n with `YOLO`, and YOLOE with `YOLOE`. Weights download on first use.
 Its SAM predictor computes the image embedding once (`set_image`) and then answers
 each click from the cache. That is exactly the "encode once, decode per click"
 pattern click-to-segment needs.
@@ -121,18 +138,28 @@ also ships an auto-annotation function (`auto_annotate`), which this project doe
 not use, so its status was asked about explicitly. Prof. Binh Vu replied by email
 (25 Nov 2026): **"Ultralytics is allowed."**
 
-## Model weights: used as downloaded, never retrained
+## The exam rules, and how Kontur follows them
 
-All models are used **pretrained, exactly as published**. Ultralytics downloaded
+| Rule | In Kontur |
+|---|---|
+| Open-source libraries are building blocks | FastAPI, Pillow, OpenCV, PyTorch and Ultralytics load, process or serve data. They are not annotation tools |
+| Pretrained models run in our own code, not through a hosted API | MobileSAM, YOLO11n and YOLOE are downloaded and then run in Kontur's server (`app/models.py`). Images are not sent to an AI service |
+| No finished tool that is configured or wrapped | The canvas, editing, projects, storage, export and event log are Kontur's own code. So is the AI workflow: click rules, turning masks into outlines, decoys, best guesses and the second search |
+
+The internet is used to download the models and to load the interface fonts from
+Google Fonts. If the fonts cannot load, the page uses system fonts.
+
+## Model weights: the app uses them as downloaded
+
+The app uses all its models **pretrained, exactly as published**. Ultralytics downloaded
 each weights file the first time it was needed (17 Nov 2026, first server
 starts); on 27 Nov they were moved, unchanged, into `weights/`. The app now
 gives Ultralytics the full path to each file, so a missing file is downloaded
 straight into `weights/`. YOLOE's text encoder is handed to YOLOE by the app
 too: Ultralytics would otherwise look for it by bare name in the folder the
-server runs from (and reload all 600 MB on every class change). **No model was trained or
-fine-tuned in this project:** Ultralytics writes every training run to a
-`runs/` folder, and there is none. The fingerprints below let anyone check the
-files are the official ones.
+server runs from (and reload all 600 MB on every class change). **None of the
+models in the app was trained or fine-tuned by us.** The fingerprints below let
+anyone check the recorded files against the official ones.
 
 | File | Model | Size | SHA-256 (first 16) | Source |
 |---|---|---|---|---|
@@ -141,11 +168,13 @@ files are the official ones.
 | `yoloe-11s-seg.pt` | YOLOE-11s | 27.8 MB | `8e439445c87338b7` | Ultralytics assets release |
 | `mobileclip_blt.ts` | MobileCLIP text encoder (for YOLOE) | 600 MB | not recorded | Ultralytics assets release |
 
-*Why not retrain YOLO11n on COCO?* Ultralytics already trained it on COCO
-train2017 (118k images). Retraining would at best reproduce it, would likely
-score lower with a short CPU run, and would muddy the evaluation, which measures
-the official model on COCO val2017 images it never saw. Fine-tuning on a user's
-own Kontur exports is the meaningful kind of training; it is future work.
+*Why doesn't the app use our own YOLO11n?* Ultralytics already trained it on COCO
+train2017 (118k images), and the evaluation measures that official model on COCO
+val2017 images it was not trained on. A **separate, optional experiment** (Phase
+5b) asks what those pretrained weights are worth: it trains YOLO11n from scratch
+(B) and fine-tuned (C) on a GPU. It was started on 27 Nov and stopped before the
+runs finished, so it has no results. Fine-tuning on a user's own Kontur exports
+would be more useful for the app; it is future work.
 
 ## MobileSAM for click-to-segment (Phase 3)
 
@@ -154,12 +183,12 @@ promptable segmentation model turns one click, or a box, into a full outline, an
 works on any object, not just trained classes.
 
 **Why MobileSAM:** it keeps SAM's prompt decoder but replaces the heavy ViT-H image
-encoder with a small distilled one (TinyViT, about 5M parameters). The torch build
-installed appears to be CPU-only, and on a CPU the encoder is the slow part, run
-once per image.
+encoder with a small distilled one (TinyViT, about 5M parameters). The installed
+torch is the CPU build, and on a CPU the encoder is the slow part, run once per
+image.
 
-*Alternative:* SAM 2.1-tiny, which is newer and more accurate but heavier. Switching
-is one line, and Phase 5 can compare the two if time allows.
+*Alternative:* SAM 2.1-tiny, which is newer but heavier. Switching is one start-up
+option (`--sam sam2.1_t.pt`); the two were not compared.
 
 ## YOLO11n for auto-suggest (Phase 4)
 
@@ -191,21 +220,29 @@ them.
 - It is less accurate than YOLO11n on COCO's own classes.
 - It gives more false alarms for vague names.
 
+**Labels it is unsure about (Phase 4h).** For a new label, YOLOE's scores can be
+very low even when a box is right (every "polyp" score was below 0.05). So for
+labels YOLO11n does not know, Kontur also shows up to 3 best guesses, and it gives
+YOLOE decoy names only when at least one label is a name YOLO11n knows. Results:
+`changes.md`, Phase 5c §4 and 4h §4. When known and new labels are mixed, YOLOE
+also searches for the new labels alone (Phase 4k). It uses Ultralytics' normal
+`predict` twice. One search with our own box filtering could be faster, but it
+would depend on Ultralytics' internal output format.
+
 **Why both, behind a selector:** the user picks speed or coverage. The evaluation
-can measure both on the same COCO images: YOLOE prompted with the 80 COCO names
-is a zero-shot test.
+measures both on the same COCO images: YOLOE is prompted with the 80 COCO names.
 
 *Not used:* YOLO-World (the same idea, older) and Grounding DINO (much heavier,
 too slow on a CPU).
 
 ## Hardware
 
-RTX 3050 laptop GPU with 4 GB. The installed torch appears to be the CPU build: its
-version string carries no `+cu` tag. To check, run:
+RTX 3050 laptop GPU with 4 GB. The installed torch is the CPU build, so the app
+runs on the CPU. To check, run:
 
     .venv311\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
-If it prints `False`, a CUDA build can be installed later. The small models are
+It prints `False` for the CPU build; a CUDA build can be installed later. The small models are
 chosen so that CPU is enough either way.
 
 ## Deliberately not used

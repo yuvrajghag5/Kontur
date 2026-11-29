@@ -8,18 +8,18 @@ train real models without conversion:
     yolo_seg   yolo-segment/           Ultralytics segmentation dataset: images/,
                                        labels/ (class x1 y1 x2 y2 ...), data.yaml;
                                        outlines only (a box has no outline)
-    voc        voc/Annotations/*.xml   Pascal VOC: one XML per photo, boxes
-    masks      masks/*.png             one PNG per photo, pixel = class index
+    voc        voc/Annotations/*.xml   Pascal VOC: one XML per image, boxes
+    masks      masks/*.png             one PNG per image, pixel = class index
                                        (1..K in classes.txt order), 0 = unlabelled
-    csv        labels.csv              one row per label: photo, class, box, outline
-    preview    preview/*.jpg           the photos with every label drawn on, for
+    csv        labels.csv              one row per label: image, class, box, outline
+    preview    preview/*.jpg           the images with every label drawn on, for
                                        looking at and sharing, NOT for training
 
-Options: include the photos themselves (images/, and inside each YOLO dataset,
-which needs them next to its labels), and export only photos that have labels.
+Options: include the images themselves (images/, and inside each YOLO dataset,
+which needs them next to its labels), and export only images that have labels.
 
-Each photo is exported under one name, "<id>_<original name>", in every format,
-so the same photo can be found in all of them. classes.txt is always included.
+Each image is exported under one name, "<id>_<original name>", in every format,
+so the same image can be found in all of them. classes.txt is always included.
 """
 
 from __future__ import annotations
@@ -41,11 +41,11 @@ FORMATS = {
     "coco":     ("COCO JSON", "coco/annotations.json  COCO instances (boxes; outlines also as segmentation)"),
     "yolo_det": ("YOLO detection", "yolo-detect/           Ultralytics detection dataset (class cx cy w h, normalised)"),
     "yolo_seg": ("YOLO segmentation", "yolo-segment/          Ultralytics segmentation dataset (outlines only; boxes are skipped)"),
-    "voc":      ("Pascal VOC XML", "voc/Annotations/       Pascal VOC, one XML per photo (boxes)"),
-    "masks":    ("PNG masks", "masks/                 PNG per photo, value = class index (1..K, classes.txt order), 0 = none;\n"
+    "voc":      ("Pascal VOC XML", "voc/Annotations/       Pascal VOC, one XML per image (boxes)"),
+    "masks":    ("PNG masks", "masks/                 PNG per image, value = class index (1..K, classes.txt order), 0 = none;\n"
                               "                       only outlines are drawn, boxes have no outline"),
-    "csv":      ("CSV table", "labels.csv             one row per label: photo, class, kind, box, outline points"),
-    "preview":  ("Photos with labels drawn", "preview/               the photos with every label drawn on (class colour + name);\n"
+    "csv":      ("CSV table", "labels.csv             one row per label: image, class, kind, box, outline points"),
+    "preview":  ("Images with labels drawn", "preview/               the images with every label drawn on (class colour + name);\n"
                                              "                     for looking at and sharing, NOT for training"),
 }
 
@@ -141,9 +141,9 @@ def _hex(c: str) -> tuple[int, int, int]:
 
 
 def preview_image(path, anns: list[dict], classes: dict[int, dict]) -> bytes:
-    """The photo with its labels drawn on, as the app shows them: each label in
+    """The image with its labels drawn on, as the app shows them: each label in
     its class colour, outlines lightly filled, a name tag on every label.
-    Sizes scale with the photo, so tags read the same on small and large photos."""
+    Sizes scale with the image, so tags read the same on small and large images."""
     img = Image.open(path).convert("RGB")
     W, H = img.size
     unit = max(W, H) / 1000                      # 1 unit = 1/1000 of the longer side
@@ -151,7 +151,7 @@ def preview_image(path, anns: list[dict], classes: dict[int, dict]) -> bytes:
     font = ImageFont.load_default(size=max(11, round(16 * unit)))
     pad = max(2, round(4 * unit))
 
-    # outline fills go on a transparent layer, so they tint the photo instead of hiding it
+    # outline fills go on a transparent layer, so they tint the image instead of hiding it
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     fill = ImageDraw.Draw(layer)
     for a in anns:
@@ -168,7 +168,7 @@ def preview_image(path, anns: list[dict], classes: dict[int, dict]) -> bytes:
             draw.line(pts + [pts[0]], fill=col, width=line, joint="curve")
         else:
             draw.rectangle([x, y, x + w, y + h], outline=col, width=line)
-        # the name tag sits above the label, or inside it at the top edge of the photo
+        # the name tag sits above the label, or inside it at the top edge of the image
         name = classes[a["class_id"]]["name"]
         l, t, r, b = draw.textbbox((0, 0), name, font=font)
         tw, th = r - l + 2 * pad, b - t + 2 * pad
@@ -184,7 +184,7 @@ def preview_image(path, anns: list[dict], classes: dict[int, dict]) -> bytes:
 
 def build_zip(store: Store, formats: list[str] | None = None, include_images: bool = True,
               only_labelled: bool = False) -> tuple[bytes, dict]:
-    """The zip, plus a small summary (photos, labels, what was skipped) for the log."""
+    """The zip, plus a small summary (images, labels, what was skipped) for the log."""
     formats = list(FORMATS) if formats is None else formats
     classes = store.classes()
     index = {c["id"]: i for i, c in enumerate(classes)}  # YOLO class index, 0-based
@@ -219,7 +219,7 @@ def build_zip(store: Store, formats: list[str] | None = None, include_images: bo
                 data = store.image_path(img["id"]).read_bytes()
                 z.writestr(f"images/{file_name}", data)
                 # an Ultralytics dataset finds labels by swapping images/ for labels/,
-                # so each YOLO dataset carries its own copy of the photos
+                # so each YOLO dataset carries its own copy of the images
                 if "yolo_det" in formats:
                     z.writestr(f"yolo-detect/images/{file_name}", data)
                 if "yolo_seg" in formats:
@@ -274,14 +274,14 @@ def build_zip(store: Store, formats: list[str] | None = None, include_images: bo
             z.writestr("labels.csv", out.getvalue())
 
         lines = ["Kontur export", "",
-                 f"{len(images)} photos, {n_labels} labels, {len(classes)} classes"
-                 + (" (only photos with labels)" if only_labelled else ""), ""]
+                 f"{len(images)} images, {n_labels} labels, {len(classes)} classes"
+                 + (" (only images with labels)" if only_labelled else ""), ""]
         lines += [FORMATS[k][1] for k in formats]
         lines.append("classes.txt            class names, one per line (YOLO index = line number - 1)")
         if include_images:
-            lines.append("images/                the photos, same names in every format")
+            lines.append("images/                the images, same names in every format")
         else:
-            lines.append("(photos not included: copy them next to the labels yourself)")
+            lines.append("(images not included: copy them next to the labels yourself)")
         if boxes_skipped_seg:
             lines.append(f"\nNote: {boxes_skipped_seg} box label(s) are not in yolo-segment/: a box has no outline.")
         z.writestr("README.txt", "\n".join(lines) + "\n")

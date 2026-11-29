@@ -1,9 +1,9 @@
-# Kontur — AI-assisted photo labelling
+# Kontur — AI-assisted image labelling
 
-AI Vision course, exam project ("AI annotator"). **Due 29 November 2026.**
+AI Vision course, exam project ("AI annotator"). **Due Monday 30 November 2026, 23:59.**
 *Kontur* is German for *outline*: the model traces it, you decide.
 
-A web application for labelling photos with boxes and polygons, where computer
+A web application for labelling images with boxes and outlines, where computer
 vision models do most of the drawing and the human checks and corrects. Labels are
 saved as you work, organised in projects, and export in the formats you choose:
 COCO JSON, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, or
@@ -11,31 +11,62 @@ photos with the labels drawn on.
 
 > **Status (28 Nov 2026), due Monday 30 Nov 23:59:**
 > - **Built and working:** projects (Boxes or Outlines), user-defined labels (no
->   label list in the code), manual tools, AI outline (MobileSAM), suggestions
+>   built-in label list), manual tools, AI outline (MobileSAM), suggestions
 >   (YOLO11n / YOLOE, with "best guesses" for new labels), seven export formats, a
 >   Trash page, and the evaluation.
 > - **Evaluated on COCO** (model quality, two effort studies) **and on a new domain**
 >   (medical images, `eval/05`).
-> - **Next:** the report's evaluation sections; re-run notebook 03 first.
+>   Notebook 03 was re-run on 28 Nov and reproduced the effort results below.
+> - **Own training (optional):** started, then paused; no results yet.
+> - **Requirements:** every technical requirement has a working solution. Limits and
+>   remaining work are in `docs/phase.md`, "Requirements check".
+> - **Not tested yet:** a fresh install from GitHub.
+> - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
+>   a known and a new label together; the code treats those guesses the same way.
+> - **Next:** finish the report and test a fresh install.
 >
 > **Headline results:**
-> - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.78 after 5;
+> - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.77 after 5;
 >   YOLO11n AP 0.49, YOLOE AP 0.44.
 > - **Effort, balanced study:** assisted labelling **2.1× faster per object** with
 >   **~90% fewer actions** (3.9 vs 40.4) and more objects found (80% vs 71%), at
 >   slightly lower outline IoU (0.78 vs 0.82).
-> - **Effort, pilot:** 3.6× faster.
+> - **Effort, pilot:** 3.6× faster, but fewer objects found (65% vs 77%).
+> - **Limits of the effort studies:** one person (who also built Kontur), 20 images
+>   each, and manual always first, so practice may make the assisted speed-up look
+>   too large. The 2.1× also depends on a timing rule added after seeing the data
+>   (1.1× without it). The log's clock supports the rule: without it, the image times
+>   add up to 310 s, but the assisted part lasted only 161 s (`docs/changes.md`,
+>   Phase 6).
 > - **New domain (Kvasir-SEG polyps):** SAM 0.81 after 5 clicks, 0.85 from a box;
->   with best guesses, suggestions find 73% of polyps (before: none shown).
+>   with best guesses, suggestions find 73% of polyps (before: none shown; measured
+>   on the same images that led to this change). Only 28%
+>   of the boxes shown are polyps, so each guess must be checked. Adding a label
+>   YOLO11n knows ("bicycle") gives the same polyp results, but suggestions are
+>   slower.
 > - Details are in `docs/changes.md`, Phase 5 §4 and Phase 5c §4.
 
 ## Run it
 
-Use the project's own Python 3.11 environment (`pip install -r requirements.txt`):
+You need **Windows, Python 3.11 and Git** (Git is also used to install one of the
+packages). In PowerShell, set it up once. *These steps have not been tested on a
+fresh computer yet.*
 
-```bash
+```powershell
+git clone https://github.com/yuvrajghag5/Kontur.git
+cd Kontur
+py -3.11 -m venv .venv311
+.venv311\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Then start Kontur:
+
+```powershell
 .venv311\Scripts\python.exe -m app.server
 ```
+
+The first start downloads the models (about 675 MB), so it needs internet and takes
+longer. Once they are downloaded, the models run on your computer.
 
 Then open http://127.0.0.1:8000. Run the command from this folder: it has to be
 able to find the `app` package.
@@ -46,7 +77,8 @@ first run:
 - `projects.json`: the list of projects
 - `projects/<id>/`: one project: `annotator.db` (classes, images, annotations),
   `images/`, and `logs/events.jsonl` (the interaction log)
-- `trash/`: deleted projects, moved here, never erased
+- `trash/`: deleted projects; they stay here until you restore them or delete
+  them forever on the Trash page
 - Data from before projects (`annotator.db` directly in `data/`) shows up as
   "My first project" and stays where it is.
 - The effort studies are kept separately in `eval/studies/data_study/` (pilot)
@@ -69,32 +101,40 @@ clean:
     object and saves its tight box; accepting a suggestion saves its box.
   - **Outlines:** the toolbar shows **Edit · Outline · AI outline**; the export
     also gives boxes and masks.
-  - **Edit** (V, formerly "Select"): click a label to select it, drag to move it,
+  - **Edit** (V): click a label to select it, drag to move it,
     drag its corners or points to reshape it, 1–9 to change its class, Backspace
     to delete it.
   - Projects from before types existed (and the study data) keep all tools.
+
   "Projects" at the top left goes back. Every card has rename and delete
-  buttons; delete moves the project to `data/trash/`, never erases it.
-- **Add photos:** **Add photos** or **Add folder** (every photo in it,
-  subfolders too), or drop photos and folders anywhere on the page. Other files
-  are skipped and counted.
-- **Box (B):** drag a rectangle. **Polygon (P):** click points; Enter, a
-  double-click or a click on the first point closes it. **Select (V):** click a
-  shape, then drag it, or drag its corner/vertex handles.
+  buttons; delete moves the project to the Trash.
+- **Trash:** open **Trash** in the navigation bar on the home page. **Restore**
+  brings a project back. **Delete forever** and **Empty trash** ask first, then
+  erase from the disk; this cannot be undone.
+- **Add images** (any kind): **Add images** or **Add folder** (every image in it,
+  subfolders too), or drop images and folders anywhere on the page. Other files are
+  skipped and counted, and so are images that cannot be read; the rest are still
+  added. Use JPEG, PNG, WebP, BMP, GIF or TIFF files; PDF, HEIC and DICOM are not
+  supported (see [docs/GUIDE.md](docs/GUIDE.md)).
+- **Box (B):** drag a rectangle. **Outline (P):** click points; Enter, a
+  double-click or a click on the first point closes it. **Edit (V):** click a
+  shape, then drag it, or drag its corners or points. Only the tools of the
+  project's type are shown.
 - **Classes:** pick one with keys 1–9 or a click; add new ones in the right-hand
-  panel. In Select mode, a number key re-classes the selected shape.
+  panel. In Edit mode, a number key re-classes the selected shape.
 - **Fix mistakes:** Ctrl+Z undoes, up to every change made on the image. Backspace
-  removes the last polygon point while drawing, or deletes the selected shape. Esc
+  removes the last outline point while drawing, or deletes the selected shape. Esc
   cancels.
 - **Navigate:** wheel to zoom at the cursor; right-drag or Space+drag to pan; F to
   fit; ← / → for the previous / next image.
 - **Mode:** *manual* or *assisted*, recorded with every logged event. Manual
   mode has no AI at all; assisted adds the AI tools.
-- **AI outline (A, assisted mode only):**
-  - Click an object: MobileSAM proposes its outline, dashed.
-  - Clicking the next object saves the previous outline.
+- **AI outline / AI box (A, assisted mode only):**
+  - Click an object: MobileSAM finds it and shows a dashed proposal. A Boxes
+    project saves the proposal's box; other projects save its outline.
+  - Clicking the next object saves the previous proposal.
   - **Shift+click** adds a missed part; **right-click** removes a part.
-  - Dragging a box outlines the object inside it.
+  - Dragging a box finds the object inside it.
   - **Enter** saves, **Esc** discards, **Backspace** takes back a click.
 
   The full guide is in [docs/GUIDE.md](docs/GUIDE.md). The model loads in the
@@ -105,21 +145,27 @@ clean:
   classes, drawn dashed in yellow.
   - Choose the detector in the Suggestions panel: **YOLO11n** (80 COCO classes,
     fast) or **YOLOE** (any class name you add, slower).
-  - Click a suggestion to accept it: SAM outlines it. Right-click a suggestion
-    to reject it.
+  - Click a suggestion to accept it. A Boxes project saves the detector's box;
+    in other projects SAM turns it into an outline. Right-click a suggestion to
+    reject it.
   - **S** suggests again; **Shift+Enter** accepts all of them (never the guesses).
   - The slider sets the lowest confidence shown.
   - **Best guesses for your own labels:** for a label no detector was trained on
     (e.g. a medical or product class), YOLOE's confidence means little, but its
-    best boxes are often right. Its 3 best boxes per image are shown dotted and
-    marked "guess", whatever their score; accept or reject each one.
+    best boxes can still be useful. For each such label, up to 3 of its best boxes
+    are shown per image, dotted and marked "guess", wherever the slider is. In a
+    project with only new labels these are boxes below 15% confidence. If the
+    project also has labels YOLO11n knows, YOLOE searches a second time for the new
+    labels alone, and every box it adds is a guess (this makes suggestions slower).
+    Many guesses are wrong, so check each one.
   - If missing, the first start downloads `yolo11n.pt`, `yoloe-11s-seg.pt` and YOLOE's text
     encoder.
 - **Choosing classes:** a new project opens the **class picker** (step 2 of a
   new project).
   - **Type your own labels**: any names, for any kind of image. Labels belong to
-    the project and are never written in the code. YOLOE can suggest any label
-    you type; MobileSAM outlines anything you click.
+    the project; none are built in. YOLOE can search for any label you type,
+    but may miss objects or be wrong. MobileSAM can outline objects without knowing
+    their label, but may need more clicks or a box.
   - Optional shortcuts: the names the fast detector YOLO11n was trained on, read
     from its model file, grouped by COCO's official categories (a data file,
     `app/detector_groups.json`, built from COCO's annotations by
@@ -139,9 +185,9 @@ clean:
   - **Pascal VOC XML** `voc/Annotations/`: boxes
   - **PNG masks** `masks/`: outlines, pixel value = class index
   - **CSV table** `labels.csv`: one row per label
-  - **Photos with labels drawn** `preview/*.jpg`: each label in its class
+  - **Images with labels drawn** `preview/*.jpg`: each label in its class
     colour with a name tag, for checking and sharing. Not for training: a
-    model needs the clean photo plus the label file.
+    model needs the clean image plus the label file.
 
   Options: include the photos (on by default; the YOLO datasets need them), and
   only photos that have labels. `classes.txt` and a `README.txt` describing the
@@ -163,16 +209,21 @@ choose **Select Kernel → `.venv311`** at the top right, then Run All. They nee
 4. `03_effort_study.ipynb`: the timed manual vs assisted session. The protocol is
    at the top. Set `RUN = "balanced"` or `"pilot"`.
 5. `04_scratch_vs_pretrained.ipynb`: compares the pretrained YOLO11n with the two
-   we trained ourselves (next section). Run the training notebook first.
+   we train ourselves (next section). Not run yet: it needs finished training runs.
 6. `05_new_domain_kvasir.ipynb`: **does the AI still help on a new kind of image
    and a new class?** MobileSAM (same click protocol as 02) and YOLOE with the
    typed label "polyp" on Kvasir-SEG medical images, which no model here was
-   trained on. Downloads 46 MB once; about 5–10 min on CPU. Results in
-   `eval/results/kvasir/`.
+   trained on. Downloads 46 MB once; about 5–10 min on CPU, plus part F. Results in
+   `eval/results/kvasir/`. Part F tests a known and a new label together.
 
 Results are written to `eval/results/`.
 
 ## Training our own YOLO11n (Phase 5b, on a GPU)
+
+> **Status: optional and paused.** Training B and C was started on the university
+> data lab (27 Nov) and stopped before the runs finished. There are no trained
+> weights or comparison results in this repository yet. The steps below describe
+> how to run it.
 
 Kontur suggests objects with YOLO11n **pretrained** on COCO by Ultralytics: the
 file `weights/yolo11n.pt`. To measure what those pretrained weights are worth,
@@ -222,7 +273,7 @@ to Ultralytics' published 0.395 AP.
    from its last saved epoch; a finished run is skipped.
 3. Open `eval/04_scratch_vs_pretrained.ipynb` and Run All.
 
-**What it writes:**
+**What it writes when it finishes:**
 
 | Folder | Holds | In git |
 |---|---|---|
@@ -237,14 +288,16 @@ to Ultralytics' published 0.395 AP.
 | Folder / file | Holds |
 |---|---|
 | `app/` | The app: Python server (`server.py`, `models.py`, …) and the browser UI (`static/`) |
-| `weights/` | The four pretrained weight files (MobileSAM, YOLO11n, YOLOE-11s, YOLOE's text encoder) |
-| `eval/` | All evaluation: notebooks 01–03 and `evallib.py`, plus 04 (pretrained vs from scratch vs fine-tuned); `data/` (COCO subsets), `results/`, `studies/` (the two effort studies) |
-| `training/` | Model creation: `train_yolo11n_coco.ipynb` trains YOLO11n from scratch and fine-tuned (run on a GPU); `trained/` holds our weights, `results/` the training evidence. See "Training our own YOLO11n" above |
+| `weights/` | The four pretrained weight files (MobileSAM, YOLO11n, YOLOE-11s, YOLOE's text encoder). Downloaded at first start, not in git |
+| `eval/` | All evaluation: notebooks 01, 01b, 02, 03, 04 (pretrained vs from scratch vs fine-tuned; not run yet) and 05 (new domain), and `evallib.py`; `results/`; `studies/` (the two effort studies); `data/` (downloaded images and annotations, not in git) |
+| `training/` | Optional, paused: `train_yolo11n_coco.ipynb` trains YOLO11n from scratch and fine-tuned (on a GPU). `trained/` (our weights) and `results/` (the evidence) are empty until a run finishes. See "Training our own YOLO11n" above |
 | `docs/` | Project documents, below |
-| `report/` | The exam report (`report.md`) and its outline |
-| `data/` | Created at run time: your projects (`projects.json`, `projects/<id>/`, `trash/`) |
-| `archive/satellite/` | The October satellite labeller, kept intact |
+| `data/` | Created at run time, not in git: your projects (`projects.json`, `projects/<id>/`, `trash/`) |
 | `requirements.txt` | Python dependencies |
+
+The exam report (`report/`) and the October satellite labeller
+(`archive/satellite/`) are mentioned in some documents. Both are kept locally
+and are **not part of this repository**.
 
 ## Documents (`docs/`)
 
@@ -264,8 +317,8 @@ Ultralytics (AGPL-3.0) for model loading.
 
 Pretrained models, **used as downloaded** in the app (the files in `weights/` are
 Ultralytics' official downloads from 17 Nov 2026; fingerprints in `docs/tech.md`,
-"Model weights"). Separately, `training/` trains our own YOLO11n models from
-scratch and fine-tuned; those are in `training/trained/`, not in `weights/`:
+"Model weights"). The app does not use the optional training experiment in
+`training/`:
 
 - **MobileSAM:** C. Zhang et al., *Faster Segment Anything: Towards Lightweight
   SAM for Mobile Applications*, arXiv:2306.14289, 2023.
@@ -278,8 +331,12 @@ scratch and fine-tuned; those are in `training/trained/`, not in `weights/`:
 - **YOLOE:** A. Wang et al., *YOLOE: Real-Time Seeing Anything*,
   arXiv:2503.07465, 2025.
 
-Dataset: **COCO 2017** (evaluation and training): T.-Y. Lin et al., *Microsoft
-COCO: Common Objects in Context*, ECCV 2014.
+Datasets:
+
+- **COCO 2017** (evaluation and the optional training): T.-Y. Lin et al.,
+  *Microsoft COCO: Common Objects in Context*, ECCV 2014.
+- **Kvasir-SEG** (new-domain evaluation): D. Jha et al., *Kvasir-SEG: A Segmented
+  Polyp Dataset*, MMM 2020.
 
 ## Licence
 

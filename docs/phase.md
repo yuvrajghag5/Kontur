@@ -7,21 +7,23 @@ An AI-assisted image annotation web application.
 
 ## The goal, in one paragraph
 
-A user uploads photos into a browser-based tool and labels the objects in them
-with boxes and polygons. Instead of tracing every outline by hand, they click on
-an object and a segmentation model draws the outline, or they accept boxes a
-detector has already proposed. Labels are saved and exported in standard formats
-(COCO JSON, YOLO txt, PNG masks). The project must also **prove** the assistance
+A user uploads images of any kind into a browser-based tool, types their own
+labels, and marks the objects with boxes or outlines. Instead of tracing every
+outline by hand, they click on an object and a segmentation model draws the
+outline, or they accept boxes a detector has already proposed. Labels are saved
+and exported in the formats the user picks (COCO, YOLO, Pascal VOC, PNG masks,
+CSV and more). The project must also **prove** the assistance
 helps: how accurate the models are, and how much time and how many clicks they
 save compared with labelling by hand.
 
 ## Direction (decided 17 Nov 2026)
 
 - **Photos first.** The October satellite mode is archived intact in
-  `archive/satellite/` (see its README). It may come back as a second image type
-  if there is time after Phase 5.
-- **Evidence is measured on a COCO val2017 subset**, which has exact ground-truth
-  masks and boxes.
+  `archive/satellite/` (kept locally, not in the public repository). It may come
+  back as a second image type if there is time after Phase 5.
+- **The main evidence is measured on a COCO val2017 subset**, which has exact
+  ground-truth masks and boxes. Since 28 Nov, medical images (Kvasir-SEG) also
+  test a new domain (Phase 5c).
 - The October satellite click log is kept as a record, but it is **not** the
   exam's evidence: its manual baseline is only 56 labels, and the masks it
   produced no longer exist (see `changes.md`, "Direction change").
@@ -33,7 +35,7 @@ save compared with labelling by hand.
 | 0. Setup | `.venv311` (Python 3.11), all packages in `requirements.txt`; seven docs + `GUIDE.md` | **done**; torch is the CPU build (everything runs on CPU) |
 | 1. Manual annotation core | Upload, canvas, boxes + polygons, classes, edit/delete, undo, zoom/pan, save, interaction log | **done, run and used** (17 Nov; both studies on 25 Nov) |
 | 2. Export | COCO JSON, YOLO txt, PNG masks, one zip | **done, verified** (17 Nov: COCO and YOLO boxes agree to 0.0004 px) |
-| 3. AI assist: click-to-segment | One click (+ more clicks to refine) → object outline, via MobileSAM | **done, run and measured** (mIoU 0.57 after 1 click → 0.78 after 5) |
+| 3. AI assist: click-to-segment | One click (+ more clicks to refine) → object outline, via MobileSAM | **done, run and measured** (mIoU 0.57 after 1 click → 0.77 after 5) |
 | 4. AI assist: auto-suggest | YOLO11n **or** YOLOE (selector) proposes boxes; accept → SAM turns the box into a polygon; plus the UI redesign | **done, run and measured** (AP 0.49 / 0.44) |
 | 4b. Class picker + AI transparency | Choose classes first; coverage badges; YOLOE decoys; "ignored" line; rename | **done, run** (used in the balanced study, 25 Nov) |
 | 4c. Model turn-taking | One lock for all model work; suggestions before encode | **done, confirmed working by Yuvraj** (25 Nov) |
@@ -41,29 +43,74 @@ save compared with labelling by hand.
 | 4e. Kontur: name, look, folders, motion | New name; hero with looping demo; card mosaics; delete on every card; folder upload (picker + drop); marching-ants AI proposals; reduced motion respected | **done, run by Yuvraj** (25 Nov) |
 | 4f. Export dialog | Choose formats: COCO, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, photos with labels drawn; include photos; only labelled photos | **done, run by Yuvraj** (25 Nov: "looks fine") |
 | 4g. No hard-coded labels | Detector names read from the model at run time; picker shortcuts grouped by COCO's supercategories from a data file | **done, tested by Yuvraj, pushed** (`69ebb3c`, groups in `07cfe32`) |
-| 4h. New-domain fixes | Decoys only when a label is familiar; 3 "best guesses" per custom label | **done, measured** (eval/05 part D), pushed `07cfe32` |
+| 4h. New-domain fixes | Decoys only when a label is familiar; up to 3 "best guesses" per custom label | **done, measured** (eval/05 part D), pushed `07cfe32` |
 | 4i. Project type at creation | Boxes or Outlines; toolbar shows only that type's tools; Select → Edit, Polygon → Outline | **done, tested and approved by Yuvraj** (28 Nov; 2 bugs found in testing, both fixed) |
 | 4j. Navigation bar + Trash page | Projects · Trash; restore, delete forever, empty trash | **done, tested and approved by Yuvraj** (28 Nov) |
-| 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. **Still to do: re-run 03 with `RUN="pilot"` and `"balanced"`** (saved CSVs are from 25 Nov, before the last fix) |
-| 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused**: data on the data lab (RTX A6000); runs stopped 27 Nov, checkpoints kept; optional now (COCO-only side experiment) |
-| 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app now; part E = example pictures | **done, run 28 Nov** (results: `changes.md` Phase 5c §4 and 4h §4) |
-| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–5 drafted in `report/report.md`; **§6–10 + abstract still to write**; §1–5 need the general-purpose framing, project types, new-domain results, a Kontur-vs-Roboflow table (due **Mon 30 Nov 23:59**) |
+| 4k. Guesses in mixed projects | Known and new labels together: YOLOE searches a second time, for the new labels alone; its boxes are all guesses | **works in Yuvraj's first app test** (29 Nov: bicycle + dragon fruit, 0 guesses before, 3 and 1 after on his two photos) **and in eval/05 part F** (same polyp results as "polyp" alone); Accept all leaves guesses alone (Yuvraj's test; the log shows no test with mixed labels, see `changes.md` 4k §6) |
+| 4l. Special TIFFs, "images" wording | CMYK, LAB and 32-bit TIFFs are converted; one bad file no longer stops an upload; the app says "images" instead of "photos" | **TIFF fix works in Yuvraj's app test** (29 Nov: 6 of 7 test files added, only the broken one rejected); after Phase 4m, the export window shows the new wording |
+| 4m. Browser loads updated files | The page adds each file's last-changed time to its address, so the browser does not use an old saved copy after an update | **works in Yuvraj's test** (29 Nov: after a restart and a refresh, the export window shows the new wording) |
+| 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. **Notebook 03 re-run 28 Nov** (pilot and balanced): it reproduces the documented results. `effort_per_image.csv` and `effort.png` are old; use the `_pilot` and `_balanced` files |
+| 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused, no results**: data on the data lab (RTX A6000); runs stopped 27 Nov before finishing, checkpoints kept there; optional now (COCO-only side experiment) |
+| 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app with the Phase 4h fixes; part E = example pictures; part F = a known and a new label together | **done**: A–E run 28 Nov (results: `changes.md` Phase 5c §4 and 4h §4); all re-run with part F on 29 Nov: A, B and D quality results unchanged (part F: Phase 4k §5) |
+| 6. Report and submission | Report, demo, source, citations | **in progress**: outline in `report/outline.md`, sections 1–10 drafted in `report/report.md`; **abstract still to write**; §1–5 need the general-purpose framing and a Kontur-vs-Roboflow table; screenshots, surname and reference check still open (due **Mon 30 Nov 23:59**) |
 | 7. Satellite mode back in (optional) | Archived mode as a second image type | only if time allows |
 
 Archived history: phases 1a–1e (satellite labeller, 22–26 Oct) are in
 `changes.md` and `archive/satellite/`.
 
-## The brief's requirements, mapped to phases
+## Requirements check (29 Nov 2026)
 
-| Requirement | Phase |
-|---|---|
-| Annotate images: users can upload images and label them | 1 |
-| AI assistance: at least one model actively helps, inside the app | 3, 4 |
-| Usable output: annotations are saved and can be exported | 1 (save), 2 (export) |
-| Evidence: model quality **and** effort saved vs manual | 5 (the log starts in 1) |
-| Justify feature set, models, stack (problem solved + why this) | `design.md`, `tech.md` → report |
-| Pretrained models/libraries allowed if cited | `README.md` credits, report |
-| No forking or wrapping existing annotation tools | all: canvas, editing, storage and export written from scratch |
+All of the professor's requirements, checked against the **code** and saved results.
+Sources: the brief, the exam-project rules email, and the scope email of 28 Nov.
+
+**The brief**
+
+| Requirement | Status | How (phase) |
+|---|---|---|
+| Web application that makes labelling faster and easier with vision models | **met**; the size of the saving has limits (Phase 5 §4) | 1–4 |
+| Users can upload images and label them | **met** | 1, 4e, 4i, 4l |
+| At least one model helps during annotation, inside the app | **met** (three models) | 3, 4 |
+| Annotations are saved and can be exported | **met** (saved at once; seven export formats) | 1, 2, 4f |
+| Evidence: model quality **and** effort saved | **met**; small studies with one participant | 5, 5c |
+| Justify features, models and stack | **report in progress** (§1–10 drafted) | 6 |
+
+**The rules**
+
+| Rule | Status | Evidence |
+|---|---|---|
+| Open-source libraries as building blocks | **followed** | `requirements.txt`; the professor confirmed Ultralytics (25 Nov) |
+| Pretrained models are downloaded, run in our own code and cited | **followed** | `app/models.py`; `README.md` credits |
+| No finished tool configured, adapted or wrapped | **followed** | Canvas, editing, storage, export and the AI workflow are Kontur's own code; no annotation tool is used |
+| No hosted AI services | **followed** | No AI service is called in `app/`; images are processed on the computer. The internet is used for model downloads and Google Fonts |
+
+The emails do not say whether AI help with **writing** code or the report is allowed or
+must be declared. AI help was used for both, so Yuvraj needs to check this with the
+professor or in the course rules.
+
+**The scope email (28 Nov)**
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Any image domain; no assumed dataset | **met, with limits** | No fixed dataset. Tested on everyday photos, medical images and dragon fruit photos, not on every domain. Special TIFFs are converted and work in the app test (Phase 4l); some file types are not supported (below). The interface says "images" |
+| User-defined labels per project | **met** | Users can add, rename and delete labels in each project (a label in use cannot be deleted). New projects start empty |
+| Labels not hard-coded in the source code | **met; the optional shortcuts could be questioned** | No code uses a fixed list of label names. But `app/detector_groups.json` contains COCO's 80 names, to group optional shortcuts. Labels work without it. A few names also appear as examples in comments and messages |
+| AI helps with new image types and new classes | **met, with limits** | MobileSAM can outline objects without knowing their class, but needs a clear prompt. YOLOE can search for any typed label, but many guesses are wrong (28% of polyp boxes were right). Neither learns from the user |
+
+**Work left, apart from the report** (items 1, 2, 3 and 5 are done)
+
+| # | Item | Why | Needed? |
+|---|---|---|---|
+| 1 | **Update GitHub** | The update of 29 Nov adds the second search (Phase 4k), the TIFF fix and new wording (4l), the browser fix (4m), the new results and the updated docs; approved by Yuvraj | **done** with this update |
+| 2 | **TIFF upload bug** | **Fixed, and works in the app test** (Phase 4l §4) | **done** |
+| 3 | **Test Accept all** with guesses | **Works in Yuvraj's test** (29 Nov): guesses must be accepted one by one. The log does not show a test with a known and a new label together, but the code skips all guesses the same way | **done**; mixed labels optional |
+| 4 | **Test a fresh install** from GitHub | Not tested: new environment, model downloads (about 675 MB), first start | strongly recommended |
+| 5 | **Say "images" instead of "photos"** in the app | **Changed** (Phase 4l). Yuvraj found "photo" only in the export window; after Phase 4m, he confirmed that it is fixed | **done** |
+| 6 | **Remove the stored COCO names** (`detector_groups.json`) | Leaves no stored label list to question; the 80 shortcuts would still come from the model, but all under "Other" | optional; Yuvraj decides |
+| 7 | Training B/C and notebook 04 | Extra experiment; using pretrained models is allowed | optional |
+
+Not supported: PDF, HEIC and DICOM files (convert them to images first), and
+multi-page TIFFs (only the first page is used). 16-bit greyscale TIFFs can be saved as
+PNG, but how they look and how well the AI works on them is not tested.
 
 ---
 
@@ -83,8 +130,8 @@ deliberately clumsy one.
 - Zoom (wheel) and pan (drag with the right button, or Space + drag).
 - Every change is saved to the server immediately.
 - **The interaction log from day one:** every click, key, tool use and per-image
-  time goes to `data/logs/events.jsonl`, tagged with the session's mode (manual or
-  assisted). Phase 5 depends on it.
+  time goes to the project's `logs/events.jsonl`, tagged with the session's mode
+  (manual or assisted). Phase 5 depends on it.
 
 **Done when.** Upload an image, label it fully by hand, restart the server, and
 the labels are still there and export correctly.
@@ -130,8 +177,9 @@ images, with exact masks and boxes).
 
 **(b) How much effort does it save?** These are real labelling sessions in the app.
 - Split the subset into two halves. Label half A in manual mode and half B in
-  assisted mode. Ideally a second person labels the other way round, which
-  cancels out learning effects.
+  assisted mode. Ideally a second person does A assisted first, then B manual,
+  which would help balance practice and image difficulty. (Not done: there was one
+  person, manual first, so practice may have favoured assisted.)
 - From the log, per object: seconds, clicks, and the IoU of the final annotation
   against ground truth. That way faster is never bought with worse.
 - Supporting number: polygon vertices in the ground truth (≈ clicks to trace by

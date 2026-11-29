@@ -13,7 +13,7 @@ is written down next to the choice.
 | Layer | Choice | Phase | State |
 |---|---|---|---|
 | Language | Python 3.11 (`.venv311`) | all | in code |
-| Start | `run.py`, using only Python's own library; uv 0.13.7 downloads Python 3.11 if it is missing | 4n | this version not run yet |
+| Start | `run.py`, using only Python's own library; uv 0.13.7 downloads Python 3.11 if it is missing | 4n | in use; the uv download is not tested |
 | Web back end | FastAPI + Uvicorn | 1 | in code |
 | Front end | Plain HTML + JavaScript + Canvas 2D, no framework, no build step | 1 | in code |
 | Storage | SQLite (Python standard library) + image files on disk | 1 | in code |
@@ -113,6 +113,12 @@ they are converted first (Phase 4l):
 These conversions passed small tests outside the app and one upload test in it
 (Phase 4l §4). Other types PNG can hold, including 16-bit grey, are stored unchanged. Pillow does
 not open PDF, and HEIC and DICOM need extra packages.
+
+**OpenCV: both packages have the same fixed version (5.0.0.93).** Kontur lists
+`opencv-python-headless`, and Ultralytics also installs `opencv-python`. Both use the
+same `cv2` folder, so the one installed last is used. Only the first had a fixed
+version, so a fresh install used 5.1.0.95 while the main project used 5.0.0.93. Kontur
+uses OpenCV to turn masks into outlines, so `requirements.txt` now fixes both.
 
 ## Export: the user picks the formats
 
@@ -261,6 +267,16 @@ would depend on Ultralytics' internal output format.
 
 **Why both, behind a selector:** the user picks speed or coverage. The evaluation
 measures both on the same COCO images: YOLOE is prompted with the 80 COCO names.
+
+**Why Auto as well (Phase 4o, the default):** users should not have to know which
+model knows which label. Auto chooses for each label, not for the whole project:
+YOLO11n was better and faster on its own classes in our COCO test, and YOLOE covers
+the rest. *Trade-off:* with both kinds of label both models run, so it is slower.
+*Not one model for the whole project:* with "bicycle" and "dragon fruit", YOLO11n would
+miss one, and YOLOE would be used for a label YOLO11n handles better. With only known
+labels, Auto runs YOLO11n as before; with only new labels, it runs YOLOE as before. In a
+small app test with both kinds of label, 18 Auto runs took a median of 0.74 s (Phase 4o
+§4). Its accuracy there has not been measured.
 
 *Not used:* YOLO-World (the same idea, older) and Grounding DINO (much heavier,
 too slow on a CPU).

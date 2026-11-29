@@ -202,6 +202,14 @@ DETECTORS = {
     },
 }
 
+# "Auto" is not a model: it picks one of the two above for each label
+# (Detector.route) and shows their results together.
+AUTO = "auto"
+AUTO_LABEL = "Auto · best model for each label"
+AUTO_ABOUT = ("Chooses for each label: YOLO11n if it knows the label, YOLOE if it does not. "
+              "If your labels need both, both run and their results are shown together, "
+              "which takes longer.")
+
 # No label names live in this code. A closed-set detector (YOLO11n) brings its
 # own list of class names inside its weights file; Kontur reads it from there at
 # run time (Detector.vocabulary). The user's labels are whatever they type, saved
@@ -254,6 +262,7 @@ class Detector:
     def __init__(self, weights: dict[str, str] | None = None):
         self.cfg = {k: dict(v) for k, v in DETECTORS.items()}
         self._closed = next(k for k, c in self.cfg.items() if not c["open_vocab"])   # YOLO11n
+        self._open = next(k for k, c in self.cfg.items() if c["open_vocab"])         # YOLOE
         for k, w in (weights or {}).items():
             self.cfg[k]["weights"] = w
         self._models: dict[str, object] = {}
@@ -264,9 +273,15 @@ class Detector:
         self.load_ms: dict[str, float | None] = {k: None for k in self.cfg}
 
     def info(self) -> list[dict]:
-        return [{"key": k, "label": c["label"], "weights": c["weights"], "open_vocab": c["open_vocab"],
-                 "about": c["about"], "state": self.state[k], "load_ms": self.load_ms[k]}
-                for k, c in self.cfg.items()]
+        out = [{"key": k, "label": c["label"], "weights": c["weights"], "open_vocab": c["open_vocab"],
+                "about": c["about"], "state": self.state[k], "load_ms": self.load_ms[k]}
+               for k, c in self.cfg.items()]
+        # Auto works while at least one model does, so it has failed only if both have
+        failed = [s for s in self.state.values() if s.startswith("error")]
+        done = all(s == "ready" or s.startswith("error") for s in self.state.values())
+        state = failed[0] if len(failed) == len(self.state) else "ready" if done else "loading"
+        return out + [{"key": AUTO, "label": AUTO_LABEL, "weights": " + ".join(o["weights"] for o in out),
+                       "open_vocab": True, "about": AUTO_ABOUT, "state": state, "load_ms": None}]
 
     def _model(self, key: str):
         if key not in self.cfg:
@@ -310,6 +325,70 @@ class Detector:
         """What each detector can do for each of the user's labels, for the badges."""
         vocab = self.vocabulary()
         return [{"name": n, "yolo11n": match_name(n, vocab), "yoloe": True} for n in class_names]
+
+    def route(self, class_names: list[str]) -> dict[str, list[str]]:
+        """Auto's choice, for each label: YOLO11n if it knows the name, else YOLOE.
+        If two labels mean the same YOLO11n name ("cup", "cups"), it can only
+        suggest one of them, so the second goes to YOLOE."""
+        vocab = self.vocabulary()
+        plan: dict[str, list[str]] = {self._closed: [], self._open: []}
+        taken = set()
+        for n in dict.fromkeys(n.strip() for n in class_names):
+            if not n:
+                continue
+            own = match_name(n, vocab)
+            if own and own not in taken:
+                taken.add(own)
+                plan[self._closed].append(n)
+            else:
+                plan[self._open].append(n)
+        return plan
+
+    def _detect_auto(self, image, class_names: list[str], conf: float, max_det: int, guesses: int) -> dict:
+        """Run the model each label needs (one or both) and put the results
+        together. Each suggestion says which model found it ("detector").
+
+        - With both kinds of label, YOLOE looks only for the labels YOLO11n does not
+          know. All of YOLO11n's names are its decoys, the user's known labels
+          too: YOLOE can then name a known object correctly, and that box is
+          dropped (YOLO11n suggests it), instead of calling it a new label.
+        - "ignored" comes from YOLO11n when it ran. YOLOE's list would include
+          the user's own known labels, because they are decoys there.
+        - If one model fails, the other's results are still shown. "failed" says
+          which one, and "unsupported" lists the labels nobody looked for."""
+        with _Turn() as turn:                 # one turn for both models
+            plan = self.route(class_names)
+            if not any(plan.values()):
+                raise DetectError("add at least one class first")
+            runs: dict[str, dict] = {}
+            failed: dict[str, str] = {}
+            if self.state[self._closed].startswith("error"):   # its names are unknown: YOLOE gets every label
+                failed[self._closed] = self.state[self._closed]
+            for key, labels in plan.items():
+                if not labels:
+                    continue
+                decoys = True if key == self._open and plan[self._closed] else "auto"
+                try:
+                    runs[key] = self.detect(key, image, labels, conf=conf, max_det=max_det,
+                                            use_decoys=decoys, guesses=guesses)
+                except Exception as e:
+                    failed[key] = f"{type(e).__name__}: {e}"
+            if not runs:
+                raise RuntimeError("; ".join(failed.values()))
+            vocab = self.vocabulary()
+
+        shown = [{**s, "detector": key} for key, r in runs.items() for s in r["suggestions"]]
+        shown.sort(key=lambda s: (bool(s.get("guess")), -s["score"]))        # guesses last
+        ignored = runs.get(self._closed, runs.get(self._open))["ignored"]
+        mine = {norm_label(n) for n in class_names}
+        mine |= {norm_label(own) for n in class_names if (own := match_name(n, vocab))}
+        return {"suggestions": shown,
+                "ms": round(sum(r["ms"] for r in runs.values()), 1),
+                "unsupported": [n for key in failed for n in plan[key]],
+                "ignored": [g for g in ignored if norm_label(g["class_name"]) not in mine],
+                "searches": sum(r["searches"] for r in runs.values()),
+                "wait_ms": turn.wait_ms,
+                "used": {key: plan[key] for key in runs}, "failed": failed}
 
     def decoys(self, user_names: list[str]) -> list[str]:
         """The detector vocabulary minus the user's labels: extra YOLOE prompts, so an
@@ -368,6 +447,8 @@ class Detector:
         the user's classes this detector cannot suggest at all, and the objects
         it saw that are outside the user's classes ("ignored").
 
+        key: "yolo11n", "yoloe", or "auto" (see _detect_auto, which also decides
+        about decoys).
         use_decoys: "auto" (the app) = decoys only if at least one label is a name
         the closed-set detector knows; True / False force them on / off.
         guesses: for each *custom* label (one the closed-set detector does not
@@ -383,6 +464,8 @@ class Detector:
           guesses). So YOLOE searches a second time, for the custom labels alone.
           Nothing guards this search against wrong names, so ALL its boxes are
           guesses, whatever their score."""
+        if key == AUTO:
+            return self._detect_auto(image, class_names, conf, max_det, guesses)
         guess_for: list[str] = []           # the labels that get guesses
         guess_result = None                 # the second search, when there is one
         with _Turn() as turn:

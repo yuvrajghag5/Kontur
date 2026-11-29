@@ -21,6 +21,9 @@ ultralytics==8.4.187
 torch==2.14.1
 torchvision==0.29.1
 opencv-python-headless==5.0.0.93
+# Ultralytics also installs opencv-python, into the same cv2 folder. Without this
+# line, a fresh install got 5.1.0.95 there (29 Nov): keep both versions the same.
+opencv-python==5.0.0.93
 # YOLOE's text side: Ultralytics installed these itself on first use (17 Nov);
 # listed so a fresh environment works without that surprise.
 clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40

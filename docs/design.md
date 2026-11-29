@@ -4,7 +4,7 @@ What is being built, for whom, and why. The *why* behind the decisions.
 For the tools see `tech.md`; for how the pieces fit see `architecture.md`.
 
 > **29 Nov 2026:** the annotator (named **Kontur**) is built and evaluated, on
-> everyday photos and on a new domain (medical images). Decisions 1–6 and 9–18
+> everyday photos and on a new domain (medical images). Decisions 1–6 and 9–19
 > apply to it. Decisions 7–8 belong to the archived satellite mode
 > (`archive/satellite/`, local only, not in the public repository) and are kept
 > as history.
@@ -245,6 +245,18 @@ rejected.
 *Trade-off:* the stored copy loses the original 32-bit numbers, and each image is
 scaled separately. That works for drawing outlines by eye, but not for measuring
 values, so users should keep their original files.
+
+### 19. Auto chooses the model for each label (Phase 4o)
+
+Users think in labels, not in models. Before, someone with *bicycle* and *dragon
+fruit* had to know that only YOLOE covers both, and gave up YOLO11n's better results
+for *bicycle*. **Auto**, now the default, gives each label to the model that suits it
+and shows the results together. It also says which model was used, so the choice is
+not hidden. The two single models can still be chosen.
+
+*Trade-off:* with both kinds of label, both models run, which is slower. Boxes from
+different models can overlap. Kontur keeps both: one model's mistake could otherwise
+hide the other's correct box. The user decides.
 
 ## What is deliberately out of scope
 

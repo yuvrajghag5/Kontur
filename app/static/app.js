@@ -540,7 +540,11 @@ function drawProposal(px) {
 // so moving the slider is instant.
 
 const SUG_FLOOR = 0.15;
-S.det = { key: "yoloe", list: [], conf: 0.35, auto: true, guesses: true };
+// key: the detector. "auto" picks YOLO11n or YOLOE for each label.
+// (auto: true is something else: suggest when an image opens.)
+S.det = { key: "auto", list: [], conf: 0.35, auto: true, guesses: true };
+const DET_NAME = { yolo11n: "YOLO11n", yoloe: "YOLOE" };
+const DET_BADGE = { yolo11n: "11n", yoloe: "E" };
 S.sugs = [];            // [{box, score, class_id, class_name}]
 S.sugMeta = null;       // {model, ms, unsupported}
 S.sugHover = null;
@@ -584,7 +588,8 @@ async function suggest(why = "button") {
     const r = await api("POST", "/api/ai/detect", { image_id: id, model: key, conf: SUG_FLOOR });
     if (seq !== sugSeq || S.imageId !== id) return;
     S.sugs = r.suggestions;
-    S.sugMeta = { model: key, ms: r.ms, unsupported: r.unsupported, ignored: r.ignored || [] };
+    S.sugMeta = { model: key, ms: r.ms, unsupported: r.unsupported, ignored: r.ignored || [],
+                  used: r.used || null, failed: Object.keys(r.failed || {}) };
     ev("sug_run", { model: key, why, n: r.suggestions.length, n_shown: visibleSugs().length,
                     ms: Math.round(performance.now() - t0), detect_ms: r.ms, unsupported: r.unsupported });
   } catch (err) {
@@ -610,7 +615,7 @@ async function acceptSug(s, how) {
     try { poly = (await api("POST", "/api/ai/segment", { image_id: id, box: s.box })).polygon; } catch (_) {}
   }
   if (S.imageId !== id) { toast("image changed before the outline came back; suggestion not saved", true); return; }
-  ev("sug_accept", { how, model: S.sugMeta && S.sugMeta.model, cls: s.class_id, score: s.score, guess: !!s.guess, outlined: !!poly });
+  ev("sug_accept", { how, model: S.sugMeta && S.sugMeta.model, detector: s.detector, cls: s.class_id, score: s.score, guess: !!s.guess, outlined: !!poly });
   if (poly) await createAnnotation("polygon", poly, "yolo+sam", s.class_id);
   else await createAnnotation("box", s.box, "yolo", s.class_id);
 }
@@ -618,7 +623,7 @@ async function acceptSug(s, how) {
 function rejectSug(s, how) {
   S.sugs = S.sugs.filter(x => x !== s);
   if (S.sugHover === s) S.sugHover = null;
-  ev("sug_reject", { how, model: S.sugMeta && S.sugMeta.model, cls: s.class_id, score: s.score, guess: !!s.guess });
+  ev("sug_reject", { how, model: S.sugMeta && S.sugMeta.model, detector: s.detector, cls: s.class_id, score: s.score, guess: !!s.guess });
   renderSugs(); draw();
 }
 
@@ -638,9 +643,11 @@ function renderSugs() {
   const nGuess = vis.filter(s => s.guess).length;
   $("sugInfo").innerHTML = !m ? "Press <b>Suggest objects</b>, or turn on suggesting when an image opens." : [
     `${S.sugs.length} found in ${(m.ms / 1000).toFixed(1)} s`,
+    ...Object.entries(m.used || {}).map(([k, names]) => `<b>${DET_NAME[k] || esc(k)}</b> looked for ${names.map(esc).join(", ")}`),
+    m.failed.length ? `not available: ${m.failed.map(k => DET_NAME[k] || esc(k)).join(", ")}` : "",
     nGuess ? `${nGuess} guess${nGuess > 1 ? "es" : ""} for your own labels: check each one` : "",
     hidden ? `${hidden} hidden (below ${Math.round(S.det.conf * 100)}% or already labelled)` : "",
-    m.unsupported.length ? `this detector cannot suggest: ${m.unsupported.map(esc).join(", ")}` : "",
+    m.unsupported.length ? `${m.model === "auto" ? "nothing looked for" : "this detector cannot suggest"}: ${m.unsupported.map(esc).join(", ")}` : "",
   ].filter(Boolean).join(" · ");
   // Objects the detector saw that are not in the user's classes: never
   // suggested, but said out loud, with a one-click way to start labelling them.
@@ -654,6 +661,7 @@ function renderSugs() {
     <div class="sug ${s === S.sugHover ? "hover" : ""} ${s.guess ? "guess" : ""}" data-i="${i}">
       <span class="swatch" style="background:${colourOf(s.class_id)}"></span>
       <span class="grow">${esc(s.class_name)}${s.matched_as ? ` <span class="as">= ${esc(s.matched_as)}</span>` : ""}${s.guess ? ` <span class="gtag" title="A best guess: this label is new to the detector, so its confidence is not meaningful. Check it.">guess</span>` : ""}</span>
+      ${s.detector ? `<span class="cov on" title="Found by ${DET_NAME[s.detector] || esc(s.detector)}">${DET_BADGE[s.detector] || esc(s.detector)}</span>` : ""}
       <span class="score">${Math.round(s.score * 100)}%</span>
       <button data-act="ok" title="Accept">Accept</button>
       <button data-act="no" title="Reject">×</button>

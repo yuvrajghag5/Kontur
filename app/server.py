@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from . import export
 from .events import EventLog
 from .models import SAM_WEIGHTS, ClickSegmenter, DetectError, Detector, SamError
-from .projects import Projects
+from .projects import KINDS, Projects
 from .store import Store, StoreError
 
 HERE = Path(__file__).parent
@@ -79,7 +79,12 @@ def open_project(pid: int) -> None:
         store = Store(folder)
         log = EventLog(folder / "logs" / "events.jsonl")
         projects.mark_open(pid)
+        # Older projects can have two classes with one colour. Only projects with a
+        # type are fixed: the effort studies have none, and are never changed.
+        fixed = store.fix_colours() if projects.get(pid).get("kind") in KINDS else 0
     log.server_event("project_open", project=pid)
+    if fixed:
+        log.server_event("colours_fixed", n=fixed)
 
 
 def close_project() -> None:
@@ -510,7 +515,10 @@ def ai_detect(q: Detect):
     log.server_event("ai_detect", image=q.image_id, model=q.model, conf=q.conf, ms=r["ms"],
                      n=len(r["suggestions"]), n_guesses=sum(1 for s in r["suggestions"] if s.get("guess")),
                      unsupported=r["unsupported"], n_ignored=len(r["ignored"]),
-                     searches=r["searches"], wait_ms=r.get("wait_ms"))
+                     searches=r["searches"], wait_ms=r.get("wait_ms"),
+                     **({"used": r["used"]} if "used" in r else {}))      # Auto: which model, which labels
+    for key, error in r.get("failed", {}).items():
+        log.server_event("ai_error", stage="detect", model=key, error=error)
     return {**r, "model": q.model}
 
 

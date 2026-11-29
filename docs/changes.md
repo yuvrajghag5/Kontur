@@ -2239,6 +2239,10 @@ images and one rejected file; the project's log and stored files agree:
 
 All six kept their size (900×735).
 
+*The original log no longer exists:* project 10 was permanently deleted on 29 Nov at
+10:21, after these results were read from it. The test files are still in
+`data/tiff_test/` (local only), so the upload test can be repeated.
+
 - **The AI tools run on the converted images.** He used AI box on the CMYK image and
   accepted suggestions on the LAB, float and 32-bit integer images, and on the 16-bit
   one. This shows that they work together, not how accurate they are. AI box was not
@@ -2286,8 +2290,8 @@ file as the cause, but does not prove it, because Kontur was restarted too.
 # Phase 4n — One-command start (29 November 2026)
 
 *Written 29 Nov. **The first version worked** in the main project (§4). **The second
-version (§5) works with any Python from 3.8; it is syntax-checked, but not run yet.** A
-fresh install is not tested. Sections 1–4 describe the first version.*
+version (§5) can be started with any Python from 3.8.** Its fresh install worked
+and loaded all three models (§6); downloading Python 3.11 is not tested. Sections 1–4 describe the first version.*
 
 ## 1. Initial build
 
@@ -2417,9 +2421,144 @@ folder, `run.py` seemed to clone Kontur. He will share the repository link, not 
   `app/static/index.html`. If one is missing, the script stops with a clear message
   before it creates or downloads anything. A short note now explains the CLIP message.
 
-**Not tested:** everything in this version, including this check. Whether uv 0.13.7
+**Not tested:** the empty-folder check and downloading Python 3.11. Whether uv 0.13.7
 accepts these options has not been checked by running it. macOS and Linux are not
 tested.
+
+## 6. Fresh install, and the OpenCV version (29 November 2026)
+
+Yuvraj cloned commit `0119971` into a new folder and ran `python run.py`. His output and
+a read-only check of the folder show:
+
+- `run.py` used the computer's Python 3.11.9 to create `.venv311`. There is no `.setup`
+  folder, so **downloading Python 3.11 was not tested**.
+- All packages were installed in `.venv311`, and the saved fingerprint matches that
+  copy's `requirements.txt`. "Cloning https://github.com/ultralytics/CLIP.git" was pip
+  installing CLIP. This fits the explanation in §5; the earlier message was not seen.
+- Kontur started with 0 projects. MobileSAM and YOLO11n were downloaded and loaded.
+- **YOLOE loaded too.** At first, its text encoder (572 MB in the download message) was
+  still downloading. A later check of the log shows that YOLOE loaded after 428 s,
+  including its downloads. **Not checked:** using the app and a second start.
+
+**Issue: a different OpenCV.** The fresh copy had `opencv-python` 5.1.0.95, but the main
+project has 5.0.0.93. `requirements.txt` only fixed `opencv-python-headless`. Ultralytics
+also needs `opencv-python` (4.7.0 or newer, except 4.13.0.90), so pip chose the newest
+one. Both packages use the same `cv2` folder, and the fresh copy used 5.1.0.95. Kontur
+uses OpenCV to turn masks into outlines, so results could differ slightly. No error was
+seen, and no difference in results was measured.
+
+**Fixed:** `requirements.txt` now also has `opencv-python==5.0.0.93`, the main project's
+version. It is on PyPI, also for 64-bit Windows, and Ultralytics 8.4.187 allows it.
+Because `requirements.txt` changed, `run.py` will check the packages again on the next
+start. **Not tested:** a fresh install with this line. Other packages that
+`requirements.txt` does not fix can still differ: a check of selected packages found
+small differences in Polars (and its runtime package), `ultralytics-platform` and
+`ultralytics-thop`.
+
+---
+
+# Phase 4o — Auto detector, and a different colour for every label (29 November 2026)
+
+*Written 29 Nov; the colour method was tested outside the app, then **Yuvraj tested
+both changes in the app** the same day: they work (§4).*
+
+## 1. Initial build
+
+Both were requested by Yuvraj. His screenshot showed *bicycle* and *dragon fruit* in
+the same green. He also did not want to switch between models by hand: Kontur should
+choose the right one, and use both together when needed.
+
+- **Auto**, a third choice in the Detector list, and now the default. For each label,
+  `Detector.route` picks YOLO11n if it knows the name, and YOLOE if not. Only the
+  models that are needed run, one after the other, and their results are shown
+  together. The two single models work as before.
+- **The choice is visible:** the panel says which model looked for which labels. Each
+  Auto suggestion has a badge (`11n` or `E`) for the model that found it. The log
+  records this too (`used` in `ai_detect`; `detector` in `sug_accept` and
+  `sug_reject`).
+- **Every label in a project gets its own colour** (`free_colour`): the first free one
+  of the 18 in the palette, then new ones.
+- **Older projects are fixed when opened** (`fix_colours`). The first label with a
+  colour keeps it; later ones with the same colour get a new one. Only Boxes and
+  Outlines projects are changed. The effort studies have no type, so their databases
+  stay as they are.
+
+## 2. Issues faced
+
+**(a) Why two labels had the same colour.** `add_class` used the *number* of labels to
+pick the next colour. Example: add A (red) and B (green), then delete A. One label is
+left, so the next one gets colour number 2: green again. With more than 18 labels,
+colours were repeated too.
+
+**(b) Labels added at the same moment** could both pick the same free colour.
+
+**(c) A known object could get a new label's name.** If YOLOE looked only for "dragon
+fruit", with no decoys, it could call a bicycle "dragon fruit".
+
+**(d) "Ignored: bicycle" for the user's own label.** In a mixed project, YOLOE has
+"bicycle" as a decoy, so its ignored list could include it.
+
+**(e) Two labels for one YOLO11n name** ("cup" and "cups"): YOLO11n can only suggest
+one of them.
+
+**(f) One model may not be available.**
+
+## 3. How it was solved
+
+**(a)** The new label gets a colour that no label in the project has.
+
+**(b)** The database is locked before the colours are read.
+
+**(c)** When both models run, YOLOE gets **all** of YOLO11n's names as decoys, the
+user's known labels too. If it names the object correctly, its box is dropped; YOLO11n
+looks for that label. Boxes that pass this check are normal suggestions. As in Phase
+4k, a second search looks for new labels alone, and all its boxes are guesses.
+
+**(d)** The ignored list comes from YOLO11n if it worked, and never includes the user's
+own labels.
+
+**(e)** The second label goes to YOLOE.
+
+**(f)** The other model's results are still shown. The panel names the missing model,
+and the error is logged. If YOLO11n cannot load, its names are unknown, so YOLOE gets
+every label. Auto only fails if nothing could run.
+
+**Overlapping boxes from different models are both kept**, so that one model's mistake
+cannot hide the other's correct box.
+
+**Tested outside the app:** the colour method was run in a separate script with a
+temporary database. The old method gave two labels the same colour, as in (a); the new
+one did not. 200 labels got 200 different colours, and 16 labels added at the same time
+got 16. A duplicate name was still refused. Repairing four labels, three of them
+green, changed only the last two green ones.
+
+**Not measured:** how accurate Auto is with both kinds of label. It can need three
+model runs: YOLO11n once and YOLOE twice. After about 18 labels, the new colours are
+different, but may look similar. The results in Phase 5 and 5c were measured with a
+single chosen model. The single models' detection code was not changed, so those
+results should still hold.
+
+## 4. App test (29 November 2026)
+
+Yuvraj tested both changes and confirmed that they work. This is what the log of his
+Boxes project ("test", number 11) and its saved label colours showed. *The original log
+no longer exists:* the project was permanently deleted on 29 Nov at 13:30, after these
+results were read from it.
+
+- **Auto chose a model for each label in all 18 of its runs.** YOLO11n looked for
+  *bicycle* and, when they were added later, *person*; YOLOE looked for *dragon fruit*,
+  *hand* and *mango*. Each run used both models (three searches), without an error.
+- **Results from both models were used:** he accepted one normal YOLO11n suggestion
+  (bicycle, 93%) and eight YOLOE guesses, and rejected five YOLOE guesses.
+- **Time:** the 18 Auto runs took a median of **0.74 s** (0.60–1.45 s) in the models. This
+  is one laptop and a few images, not a proper speed test.
+- **Colours:** all five labels have different colours.
+
+**Not in this log:** deleting a label and then adding one (tested outside the app, §3),
+repairing an older project, Auto with only known or only new labels, a missing model,
+and Accept all with Auto. YOLO11n was also chosen by itself once; YOLOE was not.
+**Accuracy was not measured:** there was no ground truth, and accepting a box does not
+prove that it is right.
 
 ---
 
@@ -2619,6 +2758,14 @@ and `phase.md` (6 = report, 7 = satellite).
   files: the app changes of Phases 4k–4m, notebooks 03 and 05 with their new results,
   the README and all six documents. The report stays out of the repository. Next: test
   a fresh install from GitHub.
+- **29 Nov, later: more GitHub updates** (each approved by Yuvraj): `7beea17` (first
+  `run.py`), `e053744` (`run.py` for any Python from 3.8) and `0119971` (README and
+  docs for it).
+- **29 Nov, afternoon: the app is final.** Yuvraj confirmed that everything works, asked
+  for the docs to be updated and pushed, and decided that the app will not change any
+  more. This update adds Phase 4o (Auto and label colours) and the fixed OpenCV
+  version. No log or output shows a fresh install of this version, a second start in
+  a fresh copy, or downloading Python 3.11. Next: the evaluation in the report.
 
 ---
 

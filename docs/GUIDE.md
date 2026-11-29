@@ -149,6 +149,21 @@ proposes this".
 
 ### Which detector?
 
+**Auto (the default)** chooses for each label, so you do not have to switch:
+
+| Your labels | What Auto uses |
+|---|---|
+| Only labels YOLO11n knows, such as *bicycle* and *cup* | **YOLO11n** only (fast) |
+| Only labels it does not know, such as *dragon fruit* | **YOLOE** only |
+| Both kinds, such as *bicycle* and *dragon fruit* | **Both:** YOLO11n looks for *bicycle*, YOLOE looks for *dragon fruit*, and the results are shown together (slower) |
+
+The panel says which model looked for which labels. Each suggestion has a badge:
+**11n** if YOLO11n found it, **E** if YOLOE did. If one model is not available, the
+panel says so and still shows the other one's suggestions. Best guesses work as
+described above, for the labels YOLOE looks for.
+
+You can also choose one model for all your labels:
+
 | | YOLO11n | YOLOE |
 |---|---|---|
 | Suggests | Only its 80 COCO classes (person, car, chair, tv, ...), when your label is the same name | **Any label you add**: cupboard, lamp, mirror, ... (new kinds of labels may only get guesses) |
@@ -156,7 +171,7 @@ proposes this".
 | Accuracy | Better on common COCO objects | Good on clear names, more false alarms on vague ones |
 | Best when | Your classes are everyday COCO objects | Your classes are your own |
 
-If YOLO11n cannot suggest some of your classes, the panel lists them.
+If you choose YOLO11n and it cannot suggest some of your classes, the panel lists them.
 
 ## How fast it is
 

@@ -9,11 +9,12 @@ saved as you work, organised in projects, and export in the formats you choose:
 COCO JSON, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, or
 photos with the labels drawn on.
 
-> **Status (28 Nov 2026), due Monday 30 Nov 23:59:**
+> **Status (29 Nov 2026), due Monday 30 Nov 23:59. The app is final:** Yuvraj confirmed
+> that everything works, and no more changes are planned.
 > - **Built and working:** projects (Boxes or Outlines), user-defined labels (no
 >   built-in label list), manual tools, AI outline (MobileSAM), suggestions
->   (YOLO11n / YOLOE, with "best guesses" for new labels), seven export formats, a
->   Trash page, and the evaluation.
+>   (YOLO11n, YOLOE or Auto, which picks one for each label; "best guesses" for new
+>   labels), seven export formats, a Trash page, and the evaluation.
 > - **Evaluated on COCO** (model quality, two effort studies) **and on a new domain**
 >   (medical images, `eval/05`).
 >   Notebook 03 was re-run on 28 Nov and reproduced the effort results below.
@@ -22,12 +23,16 @@ photos with the labels drawn on.
 >   remaining work are in `docs/phase.md`, "Requirements check".
 > - **Starts with one command, with any Python from 3.8:** `python run.py` (see "Run
 >   it"). It sets up its own Python 3.11.
-> - **Not tested yet:** this version of `run.py`, and a fresh install. An earlier
->   version, which needed Python 3.11, worked in the main project folder.
+> - **Fresh install (29 Nov, Windows):** `run.py` found the installed Python 3.11,
+>   installed the packages and started Kontur, and all three AI models loaded.
+>   **Not tested yet:** downloading Python 3.11, and a fresh install with the fixed
+>   OpenCV version.
+> - **Auto and the label colours work in the app test** (29 Nov, Phase 4o). How accurate
+>   Auto is with both kinds of label has not been measured.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
-> - **Next:** confirm a fresh install, label and export a dataset, record the demo video and
->   finish the report (`docs/phase.md`, "Submission checklist").
+> - **Next:** finish the report, then record the demo video while labelling and exporting
+>   the dataset (`docs/phase.md`, "Submission checklist").
 >
 > **Headline results:**
 > - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.77 after 5;
@@ -97,8 +102,8 @@ After setup, the models run on your computer; internet is only used for the page
 fonts (without it, the page uses system fonts).
 
 On macOS or Linux, use `python3 run.py`. **Kontur has only been run on Windows**; macOS
-and Linux are not tested. *This version of `run.py`, including downloading Python 3.11,
-and a fresh install are not tested yet.*
+and Linux are not tested. *A fresh install on Windows worked and loaded all three
+models, using an installed Python 3.11. Downloading Python 3.11 is not tested yet.*
 
 | Problem | What to do |
 |---|---|
@@ -184,7 +189,12 @@ python run.py --data C:\temp\annotator-test --port 8001
 - **Suggestions (assisted mode):** a detector proposes boxes named with your
   classes, drawn dashed in yellow.
   - Choose the detector in the Suggestions panel: **YOLO11n** (80 COCO classes,
-    fast) or **YOLOE** (any class name you add, slower).
+    fast), **YOLOE** (any class name you add, slower) or **Auto** (the default).
+  - **Auto** chooses for each label: YOLO11n if it knows the label, YOLOE if it does
+    not. If your labels need both (for example *bicycle* and *dragon fruit*), both
+    run and their results are shown together, which takes longer. The panel says
+    which model looked for which labels, and a badge (`11n` or `E`) on each
+    suggestion shows which one found it.
   - Click a suggestion to accept it. A Boxes project saves the detector's box;
     in other projects SAM turns it into an outline. Right-click a suggestion to
     reject it.

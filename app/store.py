@@ -11,6 +11,7 @@ A polygon is stored as its vertices [[x, y], ...], at least three, not closed.
 
 from __future__ import annotations
 
+import colorsys
 import io
 import json
 import math
@@ -22,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-# A spread of easily told-apart colours, assigned to classes in order.
+# A spread of easily told-apart colours. A new class gets the first free one.
 PALETTE = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#46f0f0",
            "#f032e6", "#bcf60c", "#fabebe", "#008080", "#e6beff", "#9a6324",
            "#fffac8", "#800000", "#aaffc3", "#808000", "#ffd8b1", "#000075"]
@@ -60,6 +61,22 @@ CREATE INDEX IF NOT EXISTS ann_image ON annotations(image_id);
 
 class StoreError(ValueError):
     """A request the store refuses: bad geometry, unknown id, duplicate name."""
+
+
+def free_colour(used: set[str]) -> str:
+    """A colour no class has yet: the first free one in PALETTE, or a new one once
+    they are all taken. (Counting the classes instead gave two of them the same
+    colour after one was deleted: 29 Nov, bicycle and dragon fruit.)"""
+    for colour in PALETTE:
+        if colour not in used:
+            return colour
+    k = 0
+    while True:                 # golden-ratio steps keep neighbouring hues far apart
+        r, g, b = colorsys.hls_to_rgb(k * 0.618034 % 1, (0.5, 0.68, 0.36)[k % 3], 0.75)
+        colour = f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
+        if colour not in used:
+            return colour
+        k += 1
 
 
 # What a PNG can hold as it is. Every other kind of image is converted first.
@@ -135,14 +152,37 @@ class Store:
         if not name:
             raise StoreError("class name is empty")
         with self._db() as db:
-            n = db.execute("SELECT COUNT(*) FROM classes").fetchone()[0]
+            # lock first: two classes added at the same moment must not both
+            # pick the same free colour
+            db.execute("BEGIN IMMEDIATE")
+            used = {r["colour"] for r in db.execute("SELECT colour FROM classes")}
             try:
                 cur = db.execute("INSERT INTO classes (name, colour) VALUES (?, ?)",
-                                 (name, PALETTE[n % len(PALETTE)]))
+                                 (name, free_colour(used)))
             except sqlite3.IntegrityError:
                 raise StoreError(f"class '{name}' already exists") from None
             return dict(db.execute("SELECT * FROM classes WHERE id = ?",
                                    (cur.lastrowid,)).fetchone())
+
+    def fix_colours(self) -> int:
+        """Give every class its own colour, in projects made before add_class did.
+        The oldest class with a colour keeps it. Returns how many were changed."""
+        rows = self.classes()
+        if len({c["colour"] for c in rows}) == len(rows):
+            return 0                                   # the usual case: nothing is written
+        changed = 0
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT id, colour FROM classes ORDER BY id").fetchall()
+            used, seen = {r["colour"] for r in rows}, set()
+            for r in rows:
+                if r["colour"] in seen:
+                    colour = free_colour(used)
+                    db.execute("UPDATE classes SET colour = ? WHERE id = ?", (colour, r["id"]))
+                    used.add(colour)
+                    changed += 1
+                seen.add(r["colour"])
+        return changed
 
     def rename_class(self, class_id: int, name: str) -> dict:
         """Fix a class name without touching its labels: annotations point at

@@ -49,7 +49,8 @@ save compared with labelling by hand.
 | 4k. Guesses in mixed projects | Known and new labels together: YOLOE searches a second time, for the new labels alone; its boxes are all guesses | **works in Yuvraj's first app test** (29 Nov: bicycle + dragon fruit, 0 guesses before, 3 and 1 after on his two photos) **and in eval/05 part F** (same polyp results as "polyp" alone); Accept all leaves guesses alone (Yuvraj's test; the log shows no test with mixed labels, see `changes.md` 4k §6) |
 | 4l. Special TIFFs, "images" wording | CMYK, LAB and 32-bit TIFFs are converted; one bad file no longer stops an upload; the app says "images" instead of "photos" | **TIFF fix works in Yuvraj's app test** (29 Nov: 6 of 7 test files added, only the broken one rejected); after Phase 4m, the export window shows the new wording |
 | 4m. Browser loads updated files | The page adds each file's last-changed time to its address, so the browser does not use an old saved copy after an update | **works in Yuvraj's test** (29 Nov: after a restart and a refresh, the export window shows the new wording) |
-| 4n. One-command start | `python run.py`, with any Python from 3.8: sets up its own Python 3.11 environment (downloads 3.11 if needed), installs the packages in it and starts Kontur there | first version (needed Python 3.11) **worked in the main project**; **the new version is written, not run yet** |
+| 4n. One-command start | `python run.py`, with any Python from 3.8: sets up its own Python 3.11 environment (downloads 3.11 if needed), installs the packages in it and starts Kontur there | first version (needed Python 3.11) **worked in the main project**; **new version: a fresh install with an installed Python 3.11 works and loads all three models** (29 Nov); downloading Python 3.11 not tested |
+| 4o. Auto detector, label colours | Auto uses YOLO11n for labels it knows and YOLOE for the rest, together if needed (the default); every label in a project has its own colour | **work in Yuvraj's app test** (29 Nov; what the log shows: `changes.md` 4o §4); Auto's accuracy with both kinds of label is not measured |
 | 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. **Notebook 03 re-run 28 Nov** (pilot and balanced): it reproduces the documented results. `effort_per_image.csv` and `effort.png` are old; use the `_pilot` and `_balanced` files |
 | 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused, no results**: data on the data lab (RTX A6000); runs stopped 27 Nov before finishing, checkpoints kept there; optional now (COCO-only side experiment) |
 | 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app with the Phase 4h fixes; part E = example pictures; part F = a known and a new label together | **done**: A–E run 28 Nov (results: `changes.md` Phase 5c §4 and 4h §4); all re-run with part F on 29 Nov: A, B and D quality results unchanged (part F: Phase 4k §5) |
@@ -97,25 +98,28 @@ professor or in the course rules.
 | Labels not hard-coded in the source code | **met; the optional shortcuts could be questioned** | No code uses a fixed list of label names. But `app/detector_groups.json` contains COCO's 80 names, to group optional shortcuts. Labels work without it. A few names also appear as examples in comments and messages |
 | AI helps with new image types and new classes | **met, with limits** | MobileSAM can outline objects without knowing their class, but needs a clear prompt. YOLOE can search for any typed label, but many guesses are wrong (28% of polyp boxes were right). Neither learns from the user |
 
+**The app is final (29 Nov).** Yuvraj confirmed that everything works, and no more app
+changes are planned. The report describes this version.
+
 **Submission checklist** (from the professor; due Monday 30 Nov, 23:59)
 
 | # | What | Status | Still to do |
 |---|---|---|---|
 | 1 | **Report** (Moodle): problem and users, features, architecture, models and any fine-tuning, evaluation with failure cases, limits, references | sections 1–10 drafted | one clear failure-cases section, general-purpose rewrite of §1–5 with the Roboflow comparison, abstract, surname, two screenshots, reference check, final file |
 | 2 | **Source code** (link): README with setup and usage | written | test it with a fresh copy |
-| | ... runs with one command (e.g. `docker compose up`) | first `run.py` worked in the main project; the new one, for any Python from 3.8, is not run yet | test it with a fresh copy, also with downloading Python 3.11. Docker is the professor's example, not a requirement; it would be extra if there is time |
+| | ... runs with one command (e.g. `docker compose up`) | a fresh install with an installed Python 3.11 works and loads all three models | check the app in it; test downloading Python 3.11, with the fixed OpenCV version. Docker is the professor's example, not a requirement; it would be extra if there is time |
 | | ... scripts to reproduce the evaluation | notebooks 01, 01b, 02, 03 and 05, plus the study data; order now in the README | none for these; notebook 04 cannot be reproduced (training not finished) and the report does not use it |
-| 3 | **Demo video** (Moodle): upload, AI-assisted labelling, correction, export | not made | Yuvraj records it |
-| 4 | **Exported annotation** (link): one dataset labelled with Kontur, in a standard format with its images | not made | Yuvraj labels and exports it; the link must open without his account |
+| 3 | **Demo video** (Moodle): upload, AI-assisted labelling, correction, export | not made | Yuvraj records it after the report, while labelling the dataset (4) |
+| 4 | **Exported annotation** (link): one dataset labelled with Kontur, in a standard format with its images | not made | Yuvraj submits the same export that the video shows; keep its project, and make sure the link opens without his account |
 
 **Work left, apart from the report and the checklist above** (items 1, 2, 3 and 5 are done)
 
 | # | Item | Why | Needed? |
 |---|---|---|---|
-| 1 | **Update GitHub** | The update of 29 Nov adds the second search (Phase 4k), the TIFF fix and new wording (4l), the browser fix (4m), the new results and the updated docs; approved by Yuvraj | **done** with this update |
+| 1 | **Update GitHub** | The updates of 29 Nov add Phases 4k–4o (second search, TIFF fix, new wording, browser fix, `run.py`, Auto and label colours), the fixed OpenCV version, the new results and the updated docs; approved by Yuvraj | **done** with this update |
 | 2 | **TIFF upload bug** | **Fixed, and works in the app test** (Phase 4l §4) | **done** |
 | 3 | **Test Accept all** with guesses | **Works in Yuvraj's test** (29 Nov): guesses must be accepted one by one. The log does not show a test with a known and a new label together, but the code skips all guesses the same way | **done**; mixed labels optional |
-| 4 | **Test a fresh install** with `run.py` | Not tested: finding or downloading Python 3.11, new environment, package install, model downloads (about 675 MB), first start | **yes** (one-command start is required) |
+| 4 | **Test a fresh install** with `run.py` | Works: finding Python 3.11, new environment, package install, first start, and loading all three models. Yuvraj says that everything works, but no log or output shows these parts: a second start, downloading Python 3.11, and a fresh install of this final version with the fixed OpenCV version | strongly recommended: a last check from the GitHub link |
 | 5 | **Say "images" instead of "photos"** in the app | **Changed** (Phase 4l). Yuvraj found "photo" only in the export window; after Phase 4m, he confirmed that it is fixed | **done** |
 | 6 | **Remove the stored COCO names** (`detector_groups.json`) | Leaves no stored label list to question; the 80 shortcuts would still come from the model, but all under "Other" | optional; Yuvraj decides |
 | 7 | Training B/C and notebook 04 | Extra experiment; using pretrained models is allowed | optional |

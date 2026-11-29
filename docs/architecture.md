@@ -3,7 +3,8 @@
 How the pieces fit: components, data flow, file layout, interfaces. For *why*, see
 `design.md`; for the tools, see `tech.md`.
 
-> **State, 29 Nov 2026.** The app (Phases 1–4m) is **built, run and working**.
+> **State, 29 Nov 2026.** The app (Phases 1–4o) is **final: built, run and working**
+> (confirmed by Yuvraj; the start script's untested parts are listed below).
 > Evaluation notebooks 01, 01b, 02, 03 and 05 have been run. Notebook 04 and our
 > own training (Phase 5b) are optional and have no results yet. Everything from
 > Phase 4c on was added after the effort studies. The October satellite labeller
@@ -31,7 +32,7 @@ How the pieces fit: components, data flow, file layout, interfaces. For *why*, s
 
 | Component | File | Responsibility | State |
 |---|---|---|---|
-| Start script | `run.py` | One command, started with any Python from 3.8. First checks that it is in the complete Kontur folder; it never downloads Kontur itself. Finds a 64-bit Python 3.11, or downloads a private one into `.setup/python` with uv (kept in `.setup/uv`). With it, creates `.venv311`, installs `requirements.txt` there, then starts the server with that environment's Python and passes on any options. Renames an environment that does not work; never deletes it. Saves the fingerprint of the installed `requirements.txt` in `.venv311/kontur-installed.txt`, only after a complete install | this version not run yet (an earlier one worked in the main project) |
+| Start script | `run.py` | One command, started with any Python from 3.8. First checks that it is in the complete Kontur folder; it never downloads Kontur itself. Finds a 64-bit Python 3.11, or downloads a private one into `.setup/python` with uv (kept in `.setup/uv`). With it, creates `.venv311`, installs `requirements.txt` there, then starts the server with that environment's Python and passes on any options. Renames an environment that does not work; never deletes it. Saves the fingerprint of the installed `requirements.txt` in `.venv311/kontur-installed.txt`, only after a complete install | fresh install with an installed Python 3.11: works, all three models load; downloading Python 3.11 not tested |
 | Server | `app/server.py` | Routes; `--data`, `--port`, `--sam`; background model warm-up; opens one project at a time; `X-Project` guard | built |
 | Projects | `app/projects.py` | Registry `<data>/projects.json`, with each project's type (boxes / outlines; older ones "mixed"); create, rename, delete (move to `trash/`); list, restore and permanently delete trashed projects; card summaries; a pre-projects data folder registered as project "." | built |
 | Store | `app/store.py` | Classes, images, annotations in SQLite; image files; geometry validation and clamping; EXIF rotation applied on upload; images PNG cannot hold are converted (`png_ready`, `to_grey`); class rename | built |
@@ -81,7 +82,7 @@ file chooser → labelling.
 
 | Table | Fields |
 |---|---|
-| `classes` | id, name (unique), colour |
+| `classes` | id, name (unique), colour (each class gets one that no other class in the project has) |
 | `images` | id, file (stored name), name (upload name), width, height, added_at |
 | `annotations` | id, image_id, class_id, kind (`box` / `polygon`), points (JSON, image pixels), source (`manual` / `sam` / `yolo` / `yolo+sam`), created_at, updated_at |
 
@@ -125,8 +126,8 @@ pixel ratio is applied only when drawing, never in the mapping.
 | GET | `/api/ai/status` | Model name, device, last encode time |
 | POST | `/api/ai/prepare` | Embed an image ahead of the first click |
 | POST | `/api/ai/segment` | Clicks (+ labels) and/or a box → `{polygon, score, area, decode_ms, encode_ms}`; HTTP 503 if the model is unavailable |
-| GET | `/api/ai/detectors` | The two detectors: label, weights, open-vocabulary or not, state, load time |
-| POST | `/api/ai/detect` | `{image_id, model: yolo11n \| yoloe, conf}` → suggestions `{box, score, class_id, class_name}` (plus `matched_as` or `guess: true` where they apply), ms, number of searches, unsupported classes, ignored objects |
+| GET | `/api/ai/detectors` | The two detectors and Auto: label, weights, open-vocabulary or not, state, load time |
+| POST | `/api/ai/detect` | `{image_id, model: yolo11n \| yoloe \| auto, conf}` → suggestions `{box, score, class_id, class_name}` (plus `matched_as` or `guess: true` where they apply), ms, number of searches, unsupported classes, ignored objects. Auto adds `detector` to each suggestion, `used` (which model looked for which labels) and `failed` (models that could not run) |
 | POST | `/api/events` | A batch of interaction events |
 | GET | `/api/export/formats` | The export formats the dialog offers |
 | GET | `/api/export?formats=coco,yolo_det&images=1&only_labelled=0` | The export zip with just those formats; no `formats` = all seven |
@@ -151,7 +152,8 @@ Events:
   `ai_accept`, `ai_discard`
 - Suggestions (Phase 4): `sug_run`, `sug_accept`, `sug_reject`,
   `sug_accept_all`, `sug_conf`, `sug_auto`, `sug_guesses`, `det_change`
-  (`sug_accept` and `sug_reject` say whether it was a guess)
+  (`sug_accept` and `sug_reject` say whether it was a guess and, with Auto, which
+  `detector` found it)
 - Server events: `upload`, `delete_image`, `export`, `ai_load`, `ai_prepare`,
   `ai_segment`, `ai_detect`, `ai_error`, `project_open`
 - Server events in `<data>/logs/server.jsonl`: `project_create`, `project_delete`,
@@ -159,8 +161,13 @@ Events:
 
 ## Suggestion flow
 
-1. A photo opens in assisted mode (or S is pressed) → `/api/ai/detect` with the
-   selected detector at confidence 0.15.
+1. An image opens in assisted mode (or S is pressed) → `/api/ai/detect` with the
+   selected detector at confidence 0.15. **Auto** (`Detector.route`, `_detect_auto`)
+   first splits the labels: YOLO11n gets those it knows, YOLOE gets the rest (and a
+   second label for the same YOLO11n name). Only the models that are needed run, one
+   after the other. If both run, all of YOLO11n's names are decoys for YOLOE, the
+   user's known labels too, and "ignored" comes from YOLO11n if it worked. If one
+   model fails, the other's results are still returned.
 2. With YOLOE, the server adds decoy names only if at least one label is a name
    YOLO11n knows. For each label YOLO11n does not know, it also returns up to 3 of
    its best boxes, marked `guess`:

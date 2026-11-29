@@ -33,7 +33,7 @@ proposes. Every suggestion stays editable, so the model never has the final say.
 
 | Constraint | Source | Consequence |
 |---|---|---|
-| **Must not fork or wrap existing annotation tools** (CVAT, Label Studio, VIA, LabelMe, Roboflow, etc.) | The brief | The canvas, shape editing, storage and export are written from scratch. This is a deliberate choice forced by the rules, not reinventing the wheel by accident. |
+| **Must not fork or wrap existing annotation tools** (CVAT, Label Studio, VIA, LabelMe, etc.) | The brief | The canvas, shape editing, storage and export are written from scratch. This is a deliberate choice forced by the rules, not reinventing the wheel by accident. |
 | Pretrained models and libraries allowed **if cited** | The brief | Models are used pretrained; every one is cited in README and report. |
 | AI must be **integrated**, not a separate script | The brief | Models run behind the app's own API and respond to clicks live. |
 | Must **prove** it helps | The brief | Interaction logging is built in from Phase 1; evaluation is its own phase. |

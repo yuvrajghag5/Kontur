@@ -295,7 +295,7 @@ chosen so that CPU is enough either way.
 
 | Not using | Why |
 |---|---|
-| CVAT, Label Studio, VIA, LabelMe, Roboflow Annotate, etc. | **Forbidden by the brief.** Forking or wrapping existing annotation tools is not allowed. |
+| CVAT, Label Studio, VIA, LabelMe, etc. | **Forbidden by the brief.** Forking or wrapping existing annotation tools is not allowed. |
 | Canvas/drawing frameworks (Konva, Fabric.js) | Not needed for boxes and polygons. Fewer layers between the mouse and the pixel mapping. |
 | SAM ViT-H / ViT-L, SAM 2 large | Too slow on CPU and too big for 4 GB alongside a detector. |
 | React / Vue + npm build | Build toolchain overhead; Node native builds fail on this machine. |

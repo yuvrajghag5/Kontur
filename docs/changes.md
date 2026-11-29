@@ -2006,8 +2006,8 @@ Parts A and B reproduced exactly. What the user sees on 100 Kvasir images, label
 
 ## 1. Initial build
 
-Yuvraj, after looking at Roboflow: it asks *what you will label* when a project is
-created, while Kontur showed Select / Box / Polygon on every project, and "Select"
+Yuvraj wanted Kontur to ask *what you will label* when a project is
+created. Until then, it showed Select / Box / Polygon on every project, and "Select"
 was unclear.
 
 - **New project dialog:** name **and** "What will you label?": **Boxes** (a rectangle
@@ -2859,7 +2859,7 @@ and `phase.md` (6 = report, 7 = satellite).
   its results and the updated docs; the app has not changed. Yuvraj reviewed the causes
   of the 13 wrong labels. The report itself stays out of the repository.
 - **29 Nov: session handover.** Still to do, for Yuvraj and the next session:
-  - **Report:** rewrite §1–5 for any kind of image, add the Kontur-vs-Roboflow table,
+  - **Report:** rewrite §1–5 for any kind of image,
     write the abstract, and update the notes marked "not tested". Add the surname and
     two screenshots, check the references, and make the final file.
   - **Last install test:** a fresh copy from GitHub with `KONTUR_DOWNLOAD_PYTHON=1`
@@ -2868,6 +2868,34 @@ and `phase.md` (6 = report, 7 = satellite).
     the dataset, and submits that same export. Keep its project until the grade.
   - **Yuvraj checks** whether AI help must be declared, and the image terms of COCO and
     Kvasir-SEG.
+- **29 Nov: report §1–5 rewritten** (Yuvraj's go-ahead, after the handover). No app
+  change. Sections 6–10 and references [1]–[17] are unchanged, and the section numbers
+  are the same. The report is now about 15,200 words (before: about 14,100).
+  - **For any kind of image and the final app:** project types, the user's own labels,
+    when decoys are used, best guesses, the second search and Auto. The example in 2.3
+    now uses *cup*, *keyboard* and *stapler*.
+  - **Wrong or too strong statements, corrected after reading the code and §6–8:**
+    - 1.1 said "about 40 clicks". The study measured about 40 *actions* for each
+      object found, including key presses.
+    - 3.2 said that the AI was the only difference between the modes. In the studies,
+      the images and the order also differed.
+    - 3.6 said that an open AI outline is yellow. Its moving edge is **white**, with a
+      light fill in the label's colour; suggestions are yellow.
+    - Duplicate warnings and hidden suggestions compare **bounding boxes**. A click on
+      the next object, or drawing a box, saves the open proposal. If SAM gives no outline for an accepted
+      suggestion, its box is saved, even in an Outlines project. Unsaved shapes and
+      proposals are lost when the browser is closed. The log does not record everything.
+    - SAM ViT-H/L and Grounding DINO were called "too slow", but were never timed. The
+      report now says that we expected this. Models competing for the CPU is now called
+      a likely cause, as in 8.3.
+  - **Checked by reading and searching the text:** every reference is cited, and every
+    section link in §1–5 has a heading. The check scripts for the result numbers were
+    **not** run, because the session's permissions blocked that command. Yuvraj has not
+    reviewed the new text yet.
+  - **Found, not changed:** `docs/GUIDE.md` and `docs/design.md` (decision 13) also say
+    or suggest that every AI proposal is yellow.
+  - **Still to do:** the other report, test, video and checking tasks in the handover
+    list above.
 
 ---
 

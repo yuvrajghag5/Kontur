@@ -218,8 +218,8 @@ AI annotator/                 (the app is called Kontur)
 ├── training/                 train_yolo11n_coco.ipynb (B from scratch, C fine-tuned, 80 classes; GPU; how to run: README);
 │                             data/ (COCO, not in git); trained/ (our weights) and results/ (evidence)
 │                             are empty until a run finishes
-├── docs/                     GUIDE, phase, design, architecture, tech, changes
-├── report/                   outline.md, report.md (local only, not in git)
+├── docs/                     GUIDE, phase, design, architecture, tech, changes, report (+ figures/)
+├── report/                   the report's Word and PDF files and their source (local only, not in git)
 ├── data/                     created at run time: projects.json, projects/<id>/, trash/ (not in git)
 ├── archive/satellite/        October satellite labeller, with its own README (local only, not in git)
 ├── .venv311/                 Python 3.11 environment, created by run.py (not in git)

@@ -32,7 +32,8 @@ photos with the labels drawn on.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
 > - **The evaluation is written,** including the failure cases (`eval/06_failure_cases.py`).
-> - **Next:** finish the report, then record the demo video while labelling and exporting
+> - **The report is written** (`docs/report.md`).
+> - **Next:** record the demo video while labelling and exporting
 >   the dataset (`docs/phase.md`, "Submission checklist").
 >
 > **Headline results:**
@@ -387,9 +388,10 @@ to Ultralytics' published 0.395 AP.
 | `.venv311/`, `.setup/` | Created by `run.py`, not in git: Kontur's Python environment, and the downloaded Python 3.11 and uv (only if needed) |
 | `requirements.txt` | Python dependencies |
 
-The exam report (`report/`) and the October satellite labeller
-(`archive/satellite/`) are mentioned in some documents. Both are kept locally
-and are **not part of this repository**.
+The report is in `docs/report.md`. Its Word and PDF files (`report/`) have personal
+details, so they are kept locally. So is the October satellite labeller
+(`archive/satellite/`), which some documents mention. Neither folder is **part of this
+repository**.
 
 ## Documents (`docs/`)
 
@@ -401,6 +403,7 @@ and are **not part of this repository**.
 | `architecture.md` | How the pieces fit: components, data flow, files, API |
 | `tech.md` | Every technology choice with its reason, what was not used, the model weights |
 | `changes.md` | Build log: what was built, what broke, how it was fixed |
+| `report.md` | The exam report (its screenshots are in `figures/`) |
 
 ## Credits
 

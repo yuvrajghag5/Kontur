@@ -2978,6 +2978,42 @@ and `phase.md` (6 = report, 7 = satellite).
   - **Yuvraj said that the report looks good** (29 Nov).
   - **Still to do:** the result-number check scripts, and the checks of
     the rules on AI help, the image terms and the file format.
+- **29 Nov: result numbers checked** (run by Claude, with Yuvraj's OK; read-only). The
+  report did not need any changes.
+  - **All 45 table rows checked match** the saved results (28 + 17). The 3.6× speed-up in
+    the pilot, the 2.1× and 1.9× in the balanced study, and the 90% fewer actions match
+    too.
+  - **12 sentences checked:** 10 were found exactly. The other two have the same numbers
+    but different wording in the shorter report. They are the YOLOE scores ("36–84%") and
+    the objects missed in manual mode (seven of 30 and six of 21). The missed objects were
+    also added up from `failure_cases.json`.
+  - **Also fine:** all 10 pictures exist, all references are cited, and the tables and
+    figures are in order. The three COCO image sets do not overlap. Both study databases
+    and logs match their earlier fingerprints. No API route is missing from the docs. The
+    warnings about `0.78`, `0.85` and API routes in the docs are known false alarms.
+  - **Limit:** the scripts do not check every number in the text.
+  - **Still to do:** check the rules on AI help, the image terms and the file format, do
+    the last install test (if there is time), and make the final file.
+- **29 Nov, 17:09: final report made** (by Claude, at Yuvraj's request):
+  `report/Kontur_report.pdf`, with a Word copy (both local only, not in Git).
+  - **Checked:** 23 pages, main text 11 pt, Figures 1–11, Tables 1–13 and references
+    [1]–[17]. No pictures are missing and there are no leftover notes. Its text and all
+    its pages (compared as images) are the same as in `Kontur_report_DRAFT_2`, the draft
+    Yuvraj approved. All pages were viewed again.
+  - **Not tested:** downloading Python 3.11; the report says so. If the install test is
+    done before submitting, the report can be updated and built again.
+  - **Yuvraj still has to check** the rules on AI help (the report has no general
+    statement about it), the file format and the image terms.
+  - **No Docker:** Yuvraj considered it, then decided to keep `run.py`. No Docker files
+    were saved.
+- **29 Nov: Markdown copy of the report, `docs/report.md`** (made and pushed at Yuvraj's
+  request). It has the same text as the final PDF, except the student line. The
+  personal details there are shortened to the first name, because this folder is public.
+  Title lines and captions are laid out for Markdown, and it has no contents list. The two
+  screenshots were copied to `docs/figures/`. The PDF and the private source in `report/`
+  did not change. The README and `architecture.md` now list it. **Still to check:** the
+  terms of the bus photo in Figure 2 (it shows people's faces and is new on GitHub), and
+  the COCO and Kvasir-SEG image terms.
 
 ---
 

@@ -2283,6 +2283,89 @@ file as the cause, but does not prove it, because Kontur was restarted too.
 
 ---
 
+# Phase 4n — One-command start (29 November 2026)
+
+*Written 29 Nov; **run by Yuvraj** the same day: it works (§4). A fresh install is not
+confirmed.*
+
+## 1. Initial build
+
+The professor's submission checklist says the code must "run with one command (e.g.
+docker compose up)". Kontur needed four commands to set up and one to start. Yuvraj
+asked whether Docker is really needed. It is only an example, so he chose a simple
+script because of the deadline.
+
+- **`run.py`** (`py -3.11 run.py`) creates `.venv311`, installs `requirements.txt` and
+  starts the server. Options such as `--port 8001` go to the server. It uses only
+  Python's own library. The app code did not change.
+- **README:** one-command setup with a table of common problems, and the steps to
+  reproduce the evaluation, in the right order.
+- **`phase.md`:** the submission checklist and what is left.
+
+## 2. Issues faced
+
+Found while designing it, before running anything:
+
+**(a) An interrupted install could look finished.** If the script only checked that
+`.venv311` exists, stopping the first install would leave Kontur unable to start.
+
+**(b) Package updates.** After an update, the installed packages may no longer match
+`requirements.txt`.
+
+**(c) The wrong Python version.** Computers can have several versions. On Yuvraj's, the
+default is 3.14, but the packages are pinned for 3.11.
+
+**(d) Git is needed for more than downloading Kontur:** one package (`clip`) is
+installed from GitHub.
+
+**(f) Ctrl+C could stop the server during a save.** With `subprocess.call`, Python
+kills the server about 0.25 s after Ctrl+C.
+
+**(e) The evaluation could not be followed from a fresh copy.** Notebook 03 needs files
+made by 01 and 01b, which are not in Git, but the README did not say so and listed 02
+before 01b.
+
+## 3. How it was solved
+
+**(a, b)** After a complete install, the script saves a fingerprint (SHA-256) of
+`requirements.txt` in `.venv311/kontur-installed.txt`. If the file is missing or the
+fingerprint differs, it installs the packages again. Line endings are ignored, because
+Git can change them. An environment made before this script has no such file, so the
+first run checks its packages once.
+
+**(c)** Creating the environment with another version stops with the right command. An
+existing environment must work and use Python 3.11; if not, the script says which
+folder to delete. It never deletes anything itself.
+
+**(d)** The script checks for Git before installing.
+
+**(f)** The script waits until the server has closed by itself. Ctrl+C reaches the
+server directly.
+
+**(e)** The README gives the order and says which notebooks need which. It also says
+that the study data is included, so nothing has to be labelled again, and what cannot
+be reproduced (notebook 04 and the dragon fruit numbers).
+
+**Not tested:** macOS and Linux. On Linux, pip may install the much larger version of
+PyTorch for graphics cards.
+
+## 4. Test (29 November 2026)
+
+Yuvraj ran `run.py` and confirmed that it works. On this computer, the files and logs
+show a run in the **main project folder**:
+
+- `kontur-installed.txt` was written at 10:34, so the package install finished. Its
+  fingerprint matches `requirements.txt`.
+- The server started, and MobileSAM, YOLO11n and YOLOE all loaded by 10:34:35.
+
+**Not confirmed: a fresh install.** The packages and models were already in that folder,
+so this run did not have to create the environment or download the models. No fresh
+copy was found in the usual folders checked; one may have been elsewhere or deleted.
+The errors `run.py` handles (the wrong Python version, missing Git, an interrupted
+install) and stopping it with Ctrl+C are not recorded as tested either.
+
+---
+
 # Phase 6 — Report and submission
 
 ## 1. Initial build

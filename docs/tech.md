@@ -13,6 +13,7 @@ is written down next to the choice.
 | Layer | Choice | Phase | State |
 |---|---|---|---|
 | Language | Python 3.11 (`.venv311`) | all | in code |
+| Start | `run.py`, using only Python's own library | 4n | in use; fresh install not confirmed |
 | Web back end | FastAPI + Uvicorn | 1 | in code |
 | Front end | Plain HTML + JavaScript + Canvas 2D, no framework, no build step | 1 | in code |
 | Storage | SQLite (Python standard library) + image files on disk | 1 | in code |
@@ -33,6 +34,19 @@ is written down next to the choice.
 The machine's default Python is 3.14, for which PyTorch has no CUDA build. 3.11 has
 the widest library support. This was found on several earlier projects on this
 machine.
+
+## One command: a start script, not Docker
+
+The submission must "run with one command (e.g. docker compose up)", so Docker is an
+example, not a rule. `py -3.11 run.py` creates the environment, installs the packages
+and starts Kontur. It uses only Python's own library, because it runs before anything is
+installed.
+
+*Why not Docker:* the server accepts connections only from the same computer
+(127.0.0.1), so it would need a change to work in a container. Docker would also need
+its own image, storage for projects and models, and long builds to test, one day before
+the deadline. *Trade-off:* the user needs Python 3.11 and Git, and only Windows has been
+used; Docker would depend less on the computer. It is possible future work.
 
 ## FastAPI
 

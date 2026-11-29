@@ -20,10 +20,13 @@ photos with the labels drawn on.
 > - **Own training (optional):** started, then paused; no results yet.
 > - **Requirements:** every technical requirement has a working solution. Limits and
 >   remaining work are in `docs/phase.md`, "Requirements check".
-> - **Not tested yet:** a fresh install from GitHub.
+> - **Starts with one command:** `py -3.11 run.py` (see "Run it").
+> - **Not confirmed yet:** a fresh install. `run.py` works in the main project folder,
+>   where the packages and models were already installed.
 > - ***Accept all* leaves guesses alone** (app test). The log does not show a test with
 >   a known and a new label together; the code treats those guesses the same way.
-> - **Next:** finish the report and test a fresh install.
+> - **Next:** confirm a fresh install, label and export a dataset, record the demo video and
+>   finish the report (`docs/phase.md`, "Submission checklist").
 >
 > **Headline results:**
 > - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.77 after 5;
@@ -48,28 +51,47 @@ photos with the labels drawn on.
 
 ## Run it
 
-You need **Windows, Python 3.11 and Git** (Git is also used to install one of the
-packages). In PowerShell, set it up once. *These steps have not been tested on a
-fresh computer yet.*
+**You need:** [Python 3.11](https://www.python.org/downloads/) (exactly 3.11, the
+version the packages are pinned for) and [Git](https://git-scm.com/downloads) (it
+downloads Kontur and one of its packages).
+
+**1. Download Kontur** (once):
 
 ```powershell
 git clone https://github.com/yuvrajghag5/Kontur.git
 cd Kontur
-py -3.11 -m venv .venv311
-.venv311\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Then start Kontur:
+**2. Start it with one command:**
 
 ```powershell
-.venv311\Scripts\python.exe -m app.server
+py -3.11 run.py
 ```
 
-The first start downloads the models (about 675 MB), so it needs internet and takes
-longer. Once they are downloaded, the models run on your computer.
+**3. Open http://127.0.0.1:8000** in your browser. Wait until the terminal says that
+the AI outline and both suggestion models are ready; the manual tools work before
+then. Press **Ctrl+C** in the terminal to stop Kontur.
 
-Then open http://127.0.0.1:8000. Run the command from this folder: it has to be
-able to find the `app` package.
+`run.py` creates a private Python environment (`.venv311`), installs the packages and
+starts Kontur. **The first run needs internet and takes a while:** it installs the
+packages and then downloads the AI models (about 675 MB). Later, the same command just
+starts Kontur, unless `requirements.txt` has changed. If the first run is interrupted,
+run the command again. After setup, the models run on your computer; internet is only
+used for the page's fonts (without it, the page uses system fonts).
+
+On macOS or Linux, use `python3.11 run.py`. **Kontur has only been run on Windows**;
+macOS and Linux are not tested. *`run.py` works on Windows with the packages and
+models already installed; a fresh install is not confirmed yet.*
+
+| Problem | What to do |
+|---|---|
+| "Setting it up needs Python 3.11" | Install Python 3.11, then use `py -3.11 run.py`, not `python run.py` |
+| "Git is needed" | Install Git, open a new terminal, then run the command again |
+| The packages could not be installed | Check the internet connection, then run the command again |
+| Port 8000 is already in use | Run `py -3.11 run.py --port 8001`, then open http://127.0.0.1:8001 |
+| The Python environment does not work | Delete the `.venv311` folder, then run the command again. Projects are not affected; they are in `data/` |
+
+### Where your data is
 
 The app opens on the **Projects** home page. Data lives in `data/`, created on
 first run:
@@ -85,11 +107,10 @@ first run:
   and `eval/studies/data_study2/` (balanced). Notebook 03 reads them; never
   delete them.
 
-For tests, point the server at a scratch folder so real labels and the log stay
-clean:
+For tests, use a separate data folder so real labels and the log stay clean:
 
-```bash
-.venv311\Scripts\python.exe -m app.server --data C:\temp\annotator-test --port 8001
+```powershell
+py -3.11 run.py --data C:\temp\annotator-test --port 8001
 ```
 
 ## Using it
@@ -140,7 +161,7 @@ clean:
   The full guide is in [docs/GUIDE.md](docs/GUIDE.md). The model loads in the
   background when the server starts. If `weights/mobile_sam.pt` (about 40 MB) is
   missing, the first start downloads it there. To try SAM 2.1-tiny instead, run
-  `-m app.server --sam sam2.1_t.pt`.
+  `py -3.11 run.py --sam sam2.1_t.pt`.
 - **Suggestions (assisted mode):** a detector proposes boxes named with your
   classes, drawn dashed in yellow.
   - Choose the detector in the Suggestions panel: **YOLO11n** (80 COCO classes,
@@ -195,9 +216,35 @@ clean:
 
 ## Evaluation (Phase 5)
 
-The notebooks are in `eval/` and run inside **VS Code**: open a `.ipynb` file,
-choose **Select Kernel → `.venv311`** at the top right, then Run All. They need
-`pandas` and `ipykernel`, both in `requirements.txt`.
+**To reproduce the results**, first start Kontur once (above), so that the packages
+and models are there, then stop it. The notebooks are in `eval/` and run inside
+**VS Code** with its Python and Jupyter extensions: open a `.ipynb` file, choose
+**Select Kernel → `.venv311`** at the top right, then **Run All**. Run them in this
+order:
+
+| Order | Notebook | What it gives you | Report |
+|---|---|---|---|
+| 1 | `01_build_eval_set` | COCO images and the random sets (**needed for 2–4**) | 6.1 |
+| 2 | `01b_build_balanced_study` | The balanced study's images (**needed for 4**) | 6.1 |
+| 3 | `02_model_quality` | Model quality on COCO (about 15 min) | 7.1–7.2 |
+| 4 | `03_effort_study` | Effort results: run it with `RUN = "pilot"`, then again with `RUN = "balanced"` | 7.3 |
+| 5 | `05_new_domain_kvasir` | Medical images, best guesses, known and new labels together; can run on its own (it compares with `eval/results/model_quality.json`, which is included) | 7.4–7.5 |
+
+- **You do not need to label anything again for notebook 03.** The labels and logs of
+  both studies are in `eval/studies/`. Skip its protocol, which explains how they were
+  collected, and only run the cells. Never label in those two folders.
+- **The random sets use fixed seeds**, so the same images are chosen each time. Quality
+  numbers should match the report; **times depend on the computer**. Running a notebook
+  replaces its files in `eval/results/`.
+- **If a download is blocked**, the notebook says where to save the file yourself; then
+  run the cell again.
+- **Notebook 04 cannot be reproduced yet:** it compares our own trained models, and
+  that training is not finished. The report does not use it.
+- **The dragon fruit numbers (report, Table 7) cannot be reproduced from saved files:**
+  the project's log was deleted. `docs/changes.md`, Phase 4k §4, says how to repeat the
+  test.
+
+What each notebook does:
 
 1. `01_build_eval_set.ipynb`: COCO val2017 subsets (downloads 241 MB of
    annotations once).
@@ -293,6 +340,7 @@ to Ultralytics' published 0.395 AP.
 | `training/` | Optional, paused: `train_yolo11n_coco.ipynb` trains YOLO11n from scratch and fine-tuned (on a GPU). `trained/` (our weights) and `results/` (the evidence) are empty until a run finishes. See "Training our own YOLO11n" above |
 | `docs/` | Project documents, below |
 | `data/` | Created at run time, not in git: your projects (`projects.json`, `projects/<id>/`, `trash/`) |
+| `run.py` | Sets up and starts Kontur with one command |
 | `requirements.txt` | Python dependencies |
 
 The exam report (`report/`) and the October satellite labeller

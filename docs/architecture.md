@@ -31,6 +31,7 @@ How the pieces fit: components, data flow, file layout, interfaces. For *why*, s
 
 | Component | File | Responsibility | State |
 |---|---|---|---|
+| Start script | `run.py` | One command: creates `.venv311` (Python 3.11), installs `requirements.txt`, then starts the server and passes on any options. Saves the fingerprint of the installed `requirements.txt` in `.venv311/kontur-installed.txt`, only after a complete install | works in the main project; fresh install not confirmed |
 | Server | `app/server.py` | Routes; `--data`, `--port`, `--sam`; background model warm-up; opens one project at a time; `X-Project` guard | built |
 | Projects | `app/projects.py` | Registry `<data>/projects.json`, with each project's type (boxes / outlines; older ones "mixed"); create, rename, delete (move to `trash/`); list, restore and permanently delete trashed projects; card summaries; a pre-projects data folder registered as project "." | built |
 | Store | `app/store.py` | Classes, images, annotations in SQLite; image files; geometry validation and clamping; EXIF rotation applied on upload; images PNG cannot hold are converted (`png_ready`, `to_grey`); class rename | built |
@@ -215,5 +216,6 @@ AI annotator/                 (the app is called Kontur)
 ├── data/                     created at run time: projects.json, projects/<id>/, trash/ (not in git)
 ├── archive/satellite/        October satellite labeller, with its own README (local only, not in git)
 ├── .venv311/                 Python 3.11 environment (not in git)
+├── run.py                    sets up and starts Kontur with one command
 └── README.md  requirements.txt  LICENSE
 ```

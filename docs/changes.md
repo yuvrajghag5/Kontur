@@ -2749,6 +2749,112 @@ separate sample page with a copy of the app's styles.
 
 ---
 
+# Bug fixes after submission (30 November 2026)
+
+*Written 30 Nov at Yuvraj's request. **Yuvraj tested them the same day and reports that all
+tests passed.** The logs found show only some of these tests (section 4).*
+
+*They were made after the project was submitted on 29 Nov, when GitHub was at `e61a0ed`.
+They were pushed on 30 Nov at Yuvraj's request. The report describes the version before
+them. It was checked against the fixes, and nothing in it had to change. The studies and
+saved results did not change.*
+
+## 1. What changed
+
+Fixes in `app/static/app.js`, `app/store.py`, `app/server.py`, `app/export.py` and
+`eval/evallib.py`, and clearer text in `app.js` and `app/static/index.html`.
+
+## 2. Issues faced
+
+Found by reading the code. They were not reproduced in the app for this fix.
+
+- **(a) Accept all** used the image open at that moment for each suggestion. If the user
+  changed image, the rest could be saved there. Other late answers had similar problems:
+  an Undo entry could go to the wrong image's list, and an AI click could start a
+  proposal on the new image.
+- **(b) Undo** kept its list when the user changed project, but label numbers restart at
+  1 in each project. Ctrl+Z could therefore change a label in another project.
+- **(c) Reused numbers.** SQLite gives the highest number out again after its row is
+  deleted. Undoing that delete could make a label number point to itself, which never
+  ends. A new image could also get a deleted image's number and its Undo list.
+- **(d) Changing image.** The old picture stayed until the new one had loaded, but new
+  labels already went to the new image. If it could not be loaded, this did not stop.
+- **(e) Uploads (found while fixing the others).** If the user changed project during an
+  upload, the remaining images could go to the new project. The browser used the project
+  open at that moment for each batch. The server checked the project before all the
+  files had arrived and looked up the open project again for each file.
+- **(f) YOLO export.** With `path: .` in `data.yaml`, Ultralytics looks in the folder
+  where training was started, not next to `data.yaml`.
+- **(g) Notebook 03** opened the study databases normally, which can create temporary
+  files next to them.
+- **(h) Accepting twice.** Pressing *Accept all* again while it was running could save
+  the same suggestion twice.
+- **(i) Old text.** The delete message did not mention the Trash page, and the *Accept
+  all* help did not say that guesses are skipped.
+
+## 3. How it was solved
+
+- **(a, d)** The browser counts each time an image is opened or closed (`S.visit`) and
+  each time a project is left (`S.workspace`). Each action remembers both and checks them
+  after waiting (`here`, `stillOn`, `sameProject`). *Accept all* stops when the image
+  changes. A change the server has already saved stays on its own image and in that
+  image's Undo list. The old picture and any drag on it are removed as soon as another
+  image is opened. The arrow keys still work while a picture loads, or if it cannot be
+  loaded.
+- **(b)** Undo starts empty whenever a project is left. An Undo that is still running
+  keeps using the old project's list.
+- **(c)** Numbers of deleted labels, images and classes are not used again. Before each
+  delete, the store saves the highest numbers in a small table (`last_ids`). The table
+  is only made when something is added or deleted, so **opening an old project does not
+  add this table.** Numbers deleted before this fix are not known, so one of them could
+  still be used again. The browser also never points a label number to itself.
+- **(e)** An upload belongs to the project it started in. The browser stops if that
+  project is left. Once the files have arrived, the server checks the project again and
+  uses the same project for all of them.
+- **(f)** `data.yaml` no longer has a `path` line. Ultralytics 8.4.187 then uses the
+  folder with `data.yaml` (checked in its code; no training was run). Training and
+  validation still use the same images, as report 8.4 says. COCO and the other formats
+  did not change.
+- **(g)** Notebook 03 opens the databases with `immutable=1`. It stops with a message if
+  changes are still waiting in a `-wal` file, because this mode would ignore them.
+- **(h)** A suggestion that was already accepted or rejected is skipped.
+- **(i)** The texts now match the app. The saved `kvasir_quality.json` still calls the
+  old decoy setup "as in the app". That was true for the version tested then, and
+  results are not edited by hand.
+
+**Checked without running Kontur, before the app test:** the full code diff and the
+syntax. The study databases and logs, and the submitted dataset's database, had the same
+fingerprints as before the fixes. The app test then changed that last database
+(section 4).
+
+## 4. App test (30 November 2026)
+
+**Yuvraj reports that all tests passed.** The separate test folder that was suggested
+does not exist. The only logs found are from the dataset project (project 18, "demo"),
+13:14–13:18. They have no AI errors.
+
+| What | What the log shows |
+|---|---|
+| Undo after adding, moving and deleting a label | works |
+| Deleting the newest label, then Undo twice (c) | works: label 13 came back as 14 and was then removed. No number was reused |
+| Undo after leaving the project and coming back (b) | Ctrl+Z undid nothing, although a delete on that image had not been undone. The page was not reloaded. Only one project was used |
+| Changing image quickly (d) | several images were opened within about a second, but no label was drawn straight afterwards |
+| Accept all (a, h) | pressed once, with one suggestion, so neither problem could happen |
+| Two projects (b), uploads (e), YOLO export (f) | not in these logs |
+
+The tests that are not in these logs may have been done elsewhere, but no record was
+found. **Not done:** a YOLO training run and a run of notebook 03.
+
+**The dataset project was changed during the test, but its labels are the same.** The
+bicycle and dog labels were deleted and made again (labels 1 and 2 are now 12 and 15).
+All 9 outlines with their classes, and all 6 images, exactly match the export of
+29 Nov (compared with a copy of the database). Only label numbers, times, the log, the
+new `last_ids` table and when the project was last opened changed. The test did not
+change the exported dataset. The study databases and logs still have the same
+fingerprints.
+
+---
+
 # Phase 6 — Report and submission
 
 ## 1. Initial build

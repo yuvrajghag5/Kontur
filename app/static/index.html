@@ -218,7 +218,7 @@
         <label class="check" title="For labels no detector was trained on, YOLOE's confidence is not meaningful, but its best boxes often are right. They are shown dotted, marked 'guess', and are never accepted by Accept all."><input type="checkbox" id="guessSug" checked> Best guesses for your own labels</label>
         <div class="row">
           <button id="suggestBtn" class="ai">Suggest objects<kbd>S</kbd></button>
-          <button id="acceptAllBtn" title="Accept every suggestion shown (Shift+Enter)">Accept all</button>
+          <button id="acceptAllBtn" title="Accept every suggestion shown, except guesses (Shift+Enter)">Accept all</button>
         </div>
         <p class="note" id="sugInfo"></p>
         <div id="sugIgnored"></div>
@@ -243,7 +243,7 @@
         <dt>S</dt><dd>suggest objects</dd>
         <dt>click a suggestion</dt><dd>accept it (outlined by SAM)</dd>
         <dt>right-click one</dt><dd>reject it</dd>
-        <dt>Shift+Enter</dt><dd>accept all suggestions</dd>
+        <dt>Shift+Enter</dt><dd>accept all suggestions (not guesses)</dd>
         <dt>Enter</dt><dd>save outline · close polygon</dd>
         <dt>Esc</dt><dd>discard · cancel · deselect</dd>
         <dt>Backspace</dt><dd>undo last click · delete selected</dd>

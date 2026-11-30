@@ -51,6 +51,7 @@ save compared with labelling by hand.
 | 4m. Browser loads updated files | The page adds each file's last-changed time to its address, so the browser does not use an old saved copy after an update | **works in Yuvraj's test** (29 Nov: after a restart and a refresh, the export window shows the new wording) |
 | 4n. One-command start | `python run.py`, with any Python from 3.8: sets up its own Python 3.11 environment (downloads 3.11 if needed), installs the packages in it and starts Kontur there | first version (needed Python 3.11) **worked in the main project**; **new version: a fresh install with an installed Python 3.11 works and loads all three models** (29 Nov); **on a second laptop, Windows blocked uv's Python; with the official Python 3.11.9, which `run.py` now downloads, the install works and all three models load** (29 Nov, `changes.md` 4n §7–8) |
 | 4o. Auto detector, label colours | Auto uses YOLO11n for labels it knows and YOLOE for the rest, together if needed (the default); every label in a project has its own colour | **work in Yuvraj's app test** (29 Nov; what the log shows: `changes.md` 4o §4); Auto's accuracy with both kinds of label is not measured |
+| Bug fixes after submission | Wrong-image and wrong-project saves, Undo, reused numbers, uploads, YOLO `data.yaml`, how notebook 03 opens the study data | **written 30 Nov; Yuvraj reports that all tests passed** (the logs found show only some of them); made after the submission on 29 Nov (GitHub was at `e61a0ed`); `changes.md`, "Bug fixes after submission" |
 | 5. **Evaluation (graded)** | Model quality on COCO; effort saved, manual vs assisted | **done** (`eval/01`, `01b`, `02`, `03`; pilot + balanced study). Results: `changes.md` Phase 5 §4, `eval/results/`. **Notebook 03 re-run 28 Nov** (pilot and balanced): it reproduces the documented results. `effort_per_image.csv` and `effort.png` are old; use the `_pilot` and `_balanced` files |
 | 5b. Own training: scratch vs pretrained | `training/train_yolo11n_coco.ipynb` trains YOLO11n from scratch (B) and fine-tuned (C) on all 80 COCO classes; `eval/04_scratch_vs_pretrained.ipynb` compares them with the pretrained A on all 5,000 COCO val2017 images | **paused, no results**: data on the data lab (RTX A6000); runs stopped 27 Nov before finishing, checkpoints kept there; optional now (COCO-only side experiment) |
 | 5c. New-domain evaluation | `eval/05_new_domain_kvasir.ipynb`: SAM clicks + box, YOLOE zero-shot "polyp", YOLOE→SAM, on Kvasir-SEG (medical); side by side with COCO; part D = the app with the Phase 4h fixes; part E = example pictures; part F = a known and a new label together | **done**: A–E run 28 Nov (results: `changes.md` Phase 5c §4 and 4h §4); all re-run with part F on 29 Nov: A, B and D quality results unchanged (part F: Phase 4k §5) |
@@ -75,7 +76,7 @@ Sources: the brief, the exam-project rules email, and the scope email of 28 Nov.
 | At least one model helps during annotation, inside the app | **met** (three models) | 3, 4 |
 | Annotations are saved and can be exported | **met** (saved at once; seven export formats) | 1, 2, 4f |
 | Evidence: model quality **and** effort saved | **met**; small studies with one participant | 5, 5c |
-| Justify features, models and stack | **written** (§1–10); not submitted yet | 6 |
+| Justify features, models and stack | **written** (§1–10); submitted 29 Nov | 6 |
 
 **The rules**
 
@@ -99,7 +100,11 @@ professor or in the course rules.
 | Labels not hard-coded in the source code | **met; the optional shortcuts could be questioned** | No code uses a fixed list of label names. But `app/detector_groups.json` contains COCO's 80 names, to group optional shortcuts. Labels work without it. A few names also appear as examples in comments and messages |
 | AI helps with new image types and new classes | **met, with limits** | MobileSAM can outline objects without knowing their class, but needs a clear prompt. YOLOE can search for any typed label, but many guesses are wrong (28% of polyp boxes were right). Neither learns from the user |
 
-**The app is final (29 Nov).** Yuvraj confirmed that everything works, and no more app
+**Submitted on 29 Nov** (Yuvraj). Bugs were fixed on 30 Nov (`changes.md`, "Bug fixes
+after submission"). The rest of this section, including the checklist, shows the state
+before the submission.
+
+**The app was final on 29 Nov.** Yuvraj confirmed that everything works, and no more app
 changes are planned. The report describes this version.
 
 **Submission checklist** (from the professor; due Monday 30 Nov, 23:59)

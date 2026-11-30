@@ -3,7 +3,8 @@
 How the pieces fit: components, data flow, file layout, interfaces. For *why*, see
 `design.md`; for the tools, see `tech.md`.
 
-> **State, 29 Nov 2026.** The app (Phases 1–4o) is **final: built, run and working**
+> **State, 30 Nov 2026.** Bugs were fixed after the submission (`changes.md`, "Bug
+> fixes after submission"). On 29 Nov, the app (Phases 1–4o) was **built, run and working**
 > (confirmed by Yuvraj; the start script's untested parts are listed below).
 > Evaluation notebooks 01, 01b, 02, 03 and 05 have been run. Notebook 04 and our
 > own training (Phase 5b) are optional and have no results yet. Everything from
@@ -73,7 +74,12 @@ server's `store` and `log` to that folder; the models stay loaded. While none is
 open, project routes answer 409. While a project is open, the browser's calls carry
 `X-Project`, except event-log uploads, image display and export downloads. A
 middleware refuses calls naming a project that is no longer open, because image
-ids restart at 1 in each project.
+ids restart at 1 in each project. Image uploads are checked again once the files have
+arrived, and all of them are saved in that same project.
+
+**Late answers.** An action in the browser remembers where it started (`here()`). After
+waiting for the server, it checks whether that image (`stillOn`) or project
+(`sameProject`) is still open. Undo lists are cleared when a project is left.
 
 **Navigation.** `#/` = home page, `#/trash` = Trash page, `#/p/<id>` = workspace.
 New project: name and type → class picker (opens because there are no classes) →
@@ -86,6 +92,7 @@ file chooser → labelling.
 | `classes` | id, name (unique), colour (each class gets one that no other class in the project has) |
 | `images` | id, file (stored name), name (upload name), width, height, added_at |
 | `annotations` | id, image_id, class_id, kind (`box` / `polygon`), points (JSON, image pixels), source (`manual` / `sam` / `yolo` / `yolo+sam`), created_at, updated_at |
+| `last_ids` | name (table), id: the highest number saved before a delete, so that numbers are not used again. Made when something is first added or deleted, not when a project is opened |
 
 **Geometry.** Everything is in image pixels: floats, with the origin at the top-left
 corner of the top-left pixel. A box is two corners `[[x1, y1], [x2, y2]]`; a polygon

@@ -107,7 +107,9 @@ def coco_dict(store: Store, images: list[dict] | None = None) -> dict:
 
 
 def _data_yaml(classes: list[dict]) -> str:
-    return ("path: .\ntrain: images\nval: images\n"
+    # No "path" line: Ultralytics then looks next to data.yaml. With "path: .", it
+    # looked in the folder where training was started and did not find the images.
+    return ("train: images\nval: images\n"
             f"nc: {len(classes)}\n"
             "names: [" + ", ".join(json.dumps(c["name"]) for c in classes) + "]\n")
 

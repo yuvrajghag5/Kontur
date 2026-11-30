@@ -124,16 +124,23 @@ def refuse(e: StoreError):
     raise HTTPException(400, str(e))
 
 
+WRONG_PROJECT = "another project is open now; go back to Projects and reopen this one"
+
+
+def names_other_project(request: Request) -> bool:
+    """True if the browser names a project (X-Project) that is not the open one."""
+    want = request.headers.get("x-project")
+    return bool(want) and want != str(projects.open_id)
+
+
 @app.middleware("http")
 async def project_guard(request: Request, call_next):
     """The browser names the project it is showing (header X-Project) on every
     call. If another project is open by then (a second tab, or a slow AI answer
     arriving after the user switched), refuse, so nothing is ever saved into the
     wrong project. Image ids restart at 1 in every project, so they alone can't tell."""
-    want = request.headers.get("x-project")
-    if want and not request.url.path.startswith("/api/projects") and want != str(projects.open_id):
-        return JSONResponse({"detail": "another project is open now; go back to Projects and reopen this one"},
-                            status_code=409)
+    if not request.url.path.startswith("/api/projects") and names_other_project(request):
+        return JSONResponse({"detail": WRONG_PROJECT}, status_code=409)
     return await call_next(request)
 
 
@@ -335,15 +342,22 @@ def ai_catalogue():
 
 
 @app.post("/api/images")
-async def upload(files: list[UploadFile] = File(...)):
+async def upload(request: Request, files: list[UploadFile] = File(...)):
+    # project_guard ran before the files arrived, which can take a while: check again.
+    # Then keep this project's store and log, so that opening another project while
+    # the files are being saved cannot send the rest of them there.
+    with _switch:
+        if names_other_project(request):
+            raise HTTPException(409, WRONG_PROJECT)
+        target, target_log = store, log
     added, rejected = [], []
     for f in files:
         data = await f.read()
         try:
-            img = store.add_image(data, f.filename or "upload")
+            img = target.add_image(data, f.filename or "upload")
             added.append(img)
-            log.server_event("upload", image=img["id"], name=img["name"],
-                             width=img["width"], height=img["height"])
+            target_log.server_event("upload", image=img["id"], name=img["name"],
+                                    width=img["width"], height=img["height"])
         except StoreError as e:
             rejected.append({"name": f.filename, "reason": str(e)})
     return {"added": added, "rejected": rejected}

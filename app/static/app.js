@@ -20,10 +20,21 @@ const S = {
   drag: null,                        // vertex / body move or pan in progress
   cursor: null,                      // last mouse position in image pixels
   openedAt: 0,                       // when the current image was opened (ms)
+  loading: false,                    // an image was chosen, but its picture is not here yet
+  visit: 0,                          // goes up whenever an image is opened or closed
+  workspace: 0,                      // goes up whenever a project is left
   proposal: null,                    // AI outline in progress, see newProposal()
   ai: "off",                         // AI status line: off / encoding / ready / error text
   aiNote: "",                        // what the AI is busy with, shown on the image
 };
+
+// Where an action starts. Server answers take time, and the user may have moved on
+// by then. Image numbers cannot show that: they restart at 1 in every project, and
+// the user may have left an image and come back. So after waiting for an answer,
+// ask stillOn(at) before touching anything that belongs to the image on screen.
+const here = () => ({ visit: S.visit, workspace: S.workspace, imageId: S.imageId, openedAt: S.openedAt });
+const stillOn = at => S.visit === at.visit;
+const sameProject = at => S.workspace === at.workspace;
 
 // ---------------------------------------------------------------- event log
 //
@@ -162,7 +173,7 @@ function draw() {
   const d = dpr();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  $("empty").style.display = S.img ? "none" : "flex";
+  $("empty").style.display = S.img || S.loading ? "none" : "flex";
   if (!S.img) return;
 
   ctx.setTransform(d * V.s, 0, 0, d * V.s, d * V.tx, d * V.ty);
@@ -277,27 +288,32 @@ function moveHandle(a, i, p, anchor) {
 //
 // Each entry knows how to reverse one action. Deleting and re-creating gives an
 // annotation a new id, so entries refer to ids through `alias`.
-const undoStacks = {};          // per image
-const alias = {};               // old id -> current id after an undo re-created it
-const real = id => (alias[id] !== undefined ? real(alias[id]) : id);
-const pushUndo = entry => (undoStacks[S.imageId] ||= []).push(entry);
+// Both belong to one project: resetWorkspace() starts new ones, because label and
+// image numbers restart at 1 in every project.
+let undoStacks = {};            // per image
+let alias = {};                 // old id -> current id after an undo re-created it
+const real = (id, ids = alias) => (ids[id] !== undefined ? real(ids[id], ids) : id);
+const pushUndo = (entry, imageId) => (undoStacks[imageId] ||= []).push(entry);
 
 async function undo() {
-  const stack = undoStacks[S.imageId] || [];
+  const at = here(), ids = alias;        // this project's list, even if it is left meanwhile
+  const stack = undoStacks[at.imageId] || [];
   const e = stack.pop();
   if (!e) { toast("nothing to undo on this image"); return; }
   try {
     if (e.type === "create") {
-      await api("DELETE", `/api/annotations/${real(e.ann.id)}`);
+      await api("DELETE", `/api/annotations/${real(e.ann.id, ids)}`);
     } else if (e.type === "delete") {
       const a = e.ann;
       const b = await api("POST", "/api/annotations", { image_id: a.image_id, class_id: a.class_id,
                                                         kind: a.kind, points: a.points, source: a.source });
-      alias[a.id] = b.id;
+      if (b.id !== a.id) ids[a.id] = b.id;            // an id that points to itself would never end
     } else if (e.type === "update") {
-      await api("PUT", `/api/annotations/${real(e.id)}`, e.before);
+      await api("PUT", `/api/annotations/${real(e.id, ids)}`, e.before);
     }
-    ev("undo", { undid: e.type, ann: real(e.type === "update" ? e.id : e.ann.id) });
+    if (sameProject(at)) ev("undo", { image: at.imageId, undid: e.type,
+                                      ann: real(e.type === "update" ? e.id : e.ann.id, ids) });
+    if (!stillOn(at)) { await changedElsewhere(at, null, { create: -1, delete: 1, update: 0 }[e.type]); return; }
     S.selected = null;
     await loadAnnotations();
   } catch (err) { toast("undo failed: " + err.message, true); }
@@ -306,21 +322,43 @@ async function undo() {
 // ---------------------------------------------------------------- annotations
 
 async function loadAnnotations() {
-  S.anns = await api("GET", `/api/images/${S.imageId}/annotations`);
+  const at = here();
+  const anns = await api("GET", `/api/images/${at.imageId}/annotations`);
+  if (!stillOn(at)) return;                           // these labels belong to an image that was left
+  S.anns = anns;
   const img = S.images.find(i => i.id === S.imageId);
   if (img) img.n_annotations = S.anns.length;
   renderAnnList(); renderImageList(); draw();
 }
 
+// A change was saved on the server, but the user had left its image by then. The
+// labels on screen are another image's, so only the changed image's undo list and
+// label count are updated. `change`: labels added (+1), removed (-1) or neither (0).
+async function changedElsewhere(at, entry, change) {
+  if (!sameProject(at)) return;
+  if (entry) pushUndo(entry, at.imageId);
+  if (S.imageId === at.imageId) {                     // left, but back on it by now
+    await loadAnnotations().catch(() => {});
+    return;
+  }
+  const img = S.images.find(i => i.id === at.imageId);
+  if (img) img.n_annotations = Math.max(0, (img.n_annotations || 0) + change);
+  renderImageList();
+}
+
 async function createAnnotation(kind, points, source = "manual", classId = S.classId) {
   if (!classId) { toast("add or pick a class first", true); return; }
+  const at = here();
   try {
-    const a = await api("POST", "/api/annotations", { image_id: S.imageId, class_id: classId,
+    const a = await api("POST", "/api/annotations", { image_id: at.imageId, class_id: classId,
                                                       kind, points, source });
-    const dup = S.anns.find(b => b.class_id === a.class_id && boxIoU(a, b) > 0.85);
-    pushUndo({ type: "create", ann: a });
-    ev("ann_create", { ann: a.id, kind, cls: a.class_id, n_points: points.length, source,
-                       ms_since_open: Date.now() - S.openedAt, duplicate_of: dup ? dup.id : null });
+    const entry = { type: "create", ann: a };
+    const dup = stillOn(at) ? S.anns.find(b => b.class_id === a.class_id && boxIoU(a, b) > 0.85) : null;
+    if (sameProject(at))
+      ev("ann_create", { image: at.imageId, ann: a.id, kind, cls: a.class_id, n_points: points.length, source,
+                         ms_since_open: Date.now() - at.openedAt, duplicate_of: dup ? dup.id : null });
+    if (!stillOn(at)) { await changedElsewhere(at, entry, 1); return; }
+    pushUndo(entry, at.imageId);
     S.anns.push(a);
     afterChange();
     // Labelled twice by mistake? (Found in the first export: one person on the
@@ -340,25 +378,30 @@ function boxIoU(a, b) {
 }
 
 async function updateAnnotation(a, change, before, what) {
+  const at = here();
   try {
     const b = await api("PUT", `/api/annotations/${a.id}`, change);
-    pushUndo({ type: "update", id: a.id, before });
-    ev("ann_update", { ann: a.id, what });
+    const entry = { type: "update", id: a.id, before };
+    if (sameProject(at)) ev("ann_update", { image: at.imageId, ann: a.id, what });
+    if (!stillOn(at)) { await changedElsewhere(at, entry, 0); return; }
+    pushUndo(entry, at.imageId);
     Object.assign(a, b);
   } catch (err) {
     toast(err.message, true);
     Object.assign(a, before);                         // put the shape back as it was
   }
-  afterChange();
+  if (stillOn(at)) afterChange();
 }
 
 async function deleteAnnotation(id) {
-  const a = S.anns.find(x => x.id === id);
+  const a = S.anns.find(x => x.id === id), at = here();
   if (!a) return;
   try {
     await api("DELETE", `/api/annotations/${id}`);
-    pushUndo({ type: "delete", ann: a });
-    ev("ann_delete", { ann: id, kind: a.kind, cls: a.class_id });
+    const entry = { type: "delete", ann: a };
+    if (sameProject(at)) ev("ann_delete", { image: at.imageId, ann: id, kind: a.kind, cls: a.class_id });
+    if (!stillOn(at)) { await changedElsewhere(at, entry, -1); return; }
+    pushUndo(entry, at.imageId);
     S.anns = S.anns.filter(x => x.id !== id);
     if (S.selected === id) S.selected = null;
     afterChange();
@@ -480,8 +523,11 @@ function polyBox(poly) {
 // would be lost.
 let objectChain = Promise.resolve();
 function startObject(prompts) {
+  const at = here();
   objectChain = objectChain.then(async () => {
+    if (!stillOn(at)) return;                         // the click was on an image that was left
     await finishProposal("auto");
+    if (!stillOn(at)) return;
     const pr = S.proposal = newProposal();
     aiPrompt(pr, prompts);
   }).catch(err => toast("AI outline failed: " + err.message, true));
@@ -604,17 +650,19 @@ async function suggest(why = "button") {
 function clearSugs() { S.sugs = []; S.sugMeta = null; S.sugHover = null; sugSeq++; S.detNote = ""; renderSugs(); }
 
 // Accepting asks SAM to outline the object inside the box; if SAM is not
-// available, the box itself is saved.
-async function acceptSug(s, how) {
-  const id = S.imageId;
+// available, the box itself is saved. `at` is where the user accepted it, which
+// can be earlier than this call (Accept all, or saving an open outline first).
+async function acceptSug(s, how, at = here()) {
+  if (!stillOn(at)) { toast("image changed; suggestion not saved", true); return; }
+  if (!S.sugs.includes(s)) return;                       // already accepted or rejected
   S.sugs = S.sugs.filter(x => x !== s);
   if (S.sugHover === s) S.sugHover = null;
   renderSugs(); draw();
   let poly = null;
   if (projectKind() !== "boxes") {                       // a box project keeps the detector's box
-    try { poly = (await api("POST", "/api/ai/segment", { image_id: id, box: s.box })).polygon; } catch (_) {}
+    try { poly = (await api("POST", "/api/ai/segment", { image_id: at.imageId, box: s.box })).polygon; } catch (_) {}
   }
-  if (S.imageId !== id) { toast("image changed before the outline came back; suggestion not saved", true); return; }
+  if (!stillOn(at)) { toast("image changed before the outline came back; suggestion not saved", true); return; }
   ev("sug_accept", { how, model: S.sugMeta && S.sugMeta.model, detector: s.detector, cls: s.class_id, score: s.score, guess: !!s.guess, outlined: !!poly });
   if (poly) await createAnnotation("polygon", poly, "yolo+sam", s.class_id);
   else await createAnnotation("box", s.box, "yolo", s.class_id);
@@ -633,7 +681,11 @@ async function acceptAllSugs() {
   const all = visibleSugs().filter(s => !s.guess);
   if (!all.length) { toast(visibleSugs().length ? "only guesses shown: accept them one by one" : "no suggestions to accept"); return; }
   ev("sug_accept_all", { n: all.length });
-  for (const s of all) await acceptSug(s, "all");
+  const at = here();
+  for (const s of all) {
+    if (!stillOn(at)) { toast("Accept all stopped because the image changed: the rest were not saved", true, 5000); return; }
+    await acceptSug(s, "all", at);
+  }
 }
 
 function renderSugs() {
@@ -819,7 +871,7 @@ window.addEventListener("mouseup", e => {
       // Shift+click adds to the current object; a plain click starts a new one.
       const add = e.shiftKey && !!S.proposal;
       const s = !add && sugAt(d.start);                 // a click on a suggestion accepts it
-      if (s) { finishProposal("auto").then(() => acceptSug(s, "click")); return; }
+      if (s) { const at = here(); finishProposal("auto").then(() => acceptSug(s, "click", at)); return; }
       ev("ai_click", { label: 1, add, x: +d.start[0].toFixed(1), y: +d.start[1].toFixed(1) });
       if (add) aiPrompt(S.proposal, pr => { pr.points.push(d.start); pr.labels.push(1); });
       else startObject(pr => { pr.points.push(d.start); pr.labels.push(1); });
@@ -871,7 +923,8 @@ window.addEventListener("keydown", async e => {
   if (k === " ") { spaceDown = true; e.preventDefault(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { e.preventDefault(); ev("key", { key: "undo" }); await undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!S.img) return;
+  // the arrow keys also work while a picture loads, or if it cannot be loaded
+  if (!S.img && k !== "ArrowRight" && k !== "ArrowLeft") return;
 
   if (k === "b" || k === "B") setTool("box");
   else if (k === "p" || k === "P") setTool("polygon");
@@ -1221,10 +1274,16 @@ $("imageList").addEventListener("click", async e => {
   if (del) {
     const img = S.images.find(i => i.id === +del);
     if (!confirm(`Delete "${img.name}" and its ${img.n_annotations || 0} annotation(s)?`)) return;
+    const at = here();
     try {
       await api("DELETE", `/api/images/${del}`);
+      if (!sameProject(at)) return;
+      delete undoStacks[del];
       S.images = S.images.filter(i => i.id !== +del);
-      if (S.imageId === +del) { S.imageId = null; S.img = null; S.anns = []; }
+      if (S.imageId === +del) {
+        Object.assign(S, { imageId: null, img: null, loading: false, drag: null, anns: [] });
+        S.visit++;
+      }
       renderImageList(); renderAnnList(); draw();
       if (!S.imageId && S.images.length) openImage(S.images[0].id);
     } catch (err) { toast(err.message, true); }
@@ -1293,24 +1352,34 @@ async function openImage(id) {
   if (S.proposal) discardProposal();
   clearSugs();
   leaveImage();
-  S.imageId = id; S.selected = null; S.anns = [];
+  // The old picture goes at once, and so does any drag on it. Otherwise, what is
+  // drawn on it before the new picture arrives would be saved to the new image.
+  Object.assign(S, { imageId: id, img: null, loading: true, openedAt: 0, drag: null, selected: null, anns: [] });
+  S.visit++;
+  const at = here();
   const img = new Image();
   img.onload = async () => {
-    if (S.imageId !== id) return;                 // another image was opened meanwhile
-    S.img = img;
+    if (!stillOn(at)) return;                     // another image was opened meanwhile
+    S.img = img; S.loading = false;
     S.openedAt = Date.now();
     ev("image_open", { width: img.width, height: img.height });
     fit();
     await loadAnnotations();
+    if (!stillOn(at)) return;
     // The models take turns on the server (one at a time is faster than side by
     // side on a CPU). Suggestions are asked for first: accepting them is usually
     // the first thing done on an image; the outline model's encode queues behind.
     if (S.mode === "assisted" && S.det.auto) suggest("open");
     aiPrepare();                                  // embed now, so the first AI click is quick
   };
-  img.onerror = () => toast("could not load the image", true);
+  img.onerror = () => {
+    if (!stillOn(at)) return;
+    S.loading = false;
+    toast("could not load the image", true);
+    draw();
+  };
   img.src = imgUrl(id);
-  renderImageList();
+  renderAnnList(); renderImageList(); draw();
 }
 
 function stepImage(step) {
@@ -1367,17 +1436,25 @@ async function upload(items, how = "files") {
   ev("upload_start", { how, n: items.length, skipped });
   let added = 0, rejected = [];
   const firstNew = [];
+  // Every batch goes to the project the upload started in, or is not sent.
+  const at = here(), headers = projHeaders();
+  const projectLeft = () => {
+    progress(0, null);
+    toast(`the project was closed while images were being added: ${added} of ${items.length} added`, true, 6000);
+  };
   progress(0, items.length, "Adding images");
   for (let k = 0; k < items.length; k += BATCH) {
+    if (!sameProject(at)) { projectLeft(); return; }
     const form = new FormData();
     items.slice(k, k + BATCH).forEach(it => form.append("files", it.file, it.name));
     try {
-      const res = await fetch("/api/images", { method: "POST", body: form, headers: projHeaders() });
+      const res = await fetch("/api/images", { method: "POST", body: form, headers });
       const r = await res.json();
       if (!res.ok) throw new Error(r.detail || res.statusText);
+      added += r.added.length; rejected.push(...r.rejected);
+      if (!sameProject(at)) { projectLeft(); return; }
       S.images.push(...r.added.map(i => ({ ...i, n_annotations: 0 })));
       if (r.added.length && !firstNew.length) firstNew.push(r.added[0].id);
-      added += r.added.length; rejected.push(...r.rejected);
       renderImageList();
     } catch (err) {
       progress(0, null);
@@ -1406,7 +1483,10 @@ window.addEventListener("dragleave", e => { if (!dragHasFiles(e)) return; if (--
 window.addEventListener("drop", async e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragover");
   if (atHome()) { toast("open or create a project first, then drop images into it", true, 3500); return; }
-  upload(await filesFromDrop(e.dataTransfer), "drop");
+  const at = here();
+  const items = await filesFromDrop(e.dataTransfer);      // a big folder takes a while to read
+  if (!sameProject(at)) { toast("the project was closed: no images were added", true, 5000); return; }
+  upload(items, "drop");
 });
 
 // ---------------------------------------------------------------- export dialog
@@ -1518,7 +1598,9 @@ function resetWorkspace() {
   clearSugs();
   leaveImage();
   if ($("picker").open) $("picker").close();
-  Object.assign(S, { imageId: null, img: null, anns: [], selected: null, classes: [], images: [],
+  S.visit++; S.workspace++;                        // late answers no longer match (see here())
+  undoStacks = {}; alias = {};                     // Ctrl+Z must never reach another project
+  Object.assign(S, { imageId: null, img: null, loading: false, drag: null, anns: [], selected: null, classes: [], images: [],
                      classId: null, coverage: {}, openedAt: 0, ai: "off", aiNote: "", cursor: null });
   renderImageList(); renderAnnList(); renderSugs(); draw();
 }
@@ -1602,7 +1684,7 @@ function projectCard(p, n) {
       <div class="ph">${ph}
         <div class="ph-acts">
           <button type="button" class="icon" data-ren="${p.id}" title="Rename this project" aria-label="Rename ${esc(p.name)}">✎</button>
-          <button type="button" class="icon del" data-del="${p.id}" title="Delete this project (moved to the trash folder)" aria-label="Delete ${esc(p.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.8M9.2 6.5v4.8"/></svg></button>
+          <button type="button" class="icon del" data-del="${p.id}" title="Delete this project (moves it to the Trash)" aria-label="Delete ${esc(p.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.8M9.2 6.5v4.8"/></svg></button>
         </div>
         ${pct === 100 ? `<span class="done">all labelled</span>` : ""}
       </div>
@@ -1672,12 +1754,12 @@ async function deleteProject(pid) {
   const note = p.legacy
     ? "\n\nThis is the project from before projects existed: its database, images and log are moved out of the data folder."
     : "";
-  if (!confirm(`Delete "${p.name}" (${what})?${note}\n\nIt is moved to the data folder's trash, not erased, so it can be restored by hand.`)) return;
+  if (!confirm(`Delete "${p.name}" (${what})?${note}\n\nIt moves to the Trash. You can restore it there.`)) return;
   const card = document.querySelector(`.proj[data-id="${pid}"]`);
   if (card) { card.classList.add("leaving"); await new Promise(r => setTimeout(r, reduceMotion() ? 0 : 280)); }
   try {
-    const r = await api("DELETE", `/api/projects/${pid}`);
-    toast(`"${p.name}" moved to ${r.moved_to}`, false, 4000);
+    await api("DELETE", `/api/projects/${pid}`);
+    toast(`"${p.name}" moved to the Trash`, false, 4000);
     await renderHome();
   } catch (err) { toast(err.message, true, 4000); await renderHome(); }
 }

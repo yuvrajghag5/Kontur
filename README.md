@@ -9,8 +9,11 @@ saved as you work, organised in projects, and export in the formats you choose:
 COCO JSON, YOLO detection, YOLO segmentation, Pascal VOC, PNG masks, CSV, or
 photos with the labels drawn on.
 
-> **Status (29 Nov 2026), due Monday 30 Nov 23:59. The app is final:** Yuvraj confirmed
-> that everything works, and no more changes are planned.
+> **Status (30 Nov 2026):** the project was submitted on 29 Nov. On 30 Nov, bugs found
+> by reading the code were fixed. Yuvraj reports that all tests passed, but the logs
+> found show only some of them (`docs/changes.md`, "Bug fixes after submission"). The
+> studies and saved results did not change. The points below are from 29 Nov, updated
+> for the submission.
 > - **Built and working:** projects (Boxes or Outlines), user-defined labels (no
 >   built-in label list), manual tools, AI outline (MobileSAM), suggestions
 >   (YOLO11n, YOLOE or Auto, which picks one for each label; "best guesses" for new
@@ -37,10 +40,9 @@ photos with the labels drawn on.
 > - **The evaluation is written,** including the failure cases (`eval/06_failure_cases.py`).
 > - **The report is written** (`docs/report.md`). Its PDF (kept locally) was built
 >   again on 29 Nov with the latest corrections and links to the code, dataset and
->   models. It has not been submitted yet.
+>   models.
 > - **Demo video:** recorded (kept locally, for Moodle). **Dataset:** exported and
 >   [shared on Google Drive](https://drive.google.com/drive/folders/1xDF5nAjzztzUKcuEg29C6LKl2V05P5n1?usp=sharing).
-> - **Next:** the last checks, then submit (`docs/phase.md`, "Submission checklist").
 >
 > **Headline results:**
 > - **Models** (100 COCO val images): SAM mIoU 0.57 after 1 click → 0.77 after 5;

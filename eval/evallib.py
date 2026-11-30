@@ -485,7 +485,14 @@ def load_study(data_dir: Path):
             f"No study data in {data_dir}.\nDo the timed study first (protocol at the top of this "
             f"notebook): start the app with\n  python -m app.server --data eval/studies/data_study\n"
             f"label half A in Manual mode and half B in Assisted mode, then run this cell again.")
-    db = sqlite3.connect(data_dir / "annotator.db")
+    # immutable=1: SQLite only reads the file and makes no -wal or -shm files next to
+    # it. It also ignores changes still waiting in a -wal file, so stop if there are any.
+    wal = data_dir / "annotator.db-wal"
+    if wal.exists() and wal.stat().st_size > 0:
+        raise RuntimeError(f"{wal} has changes that are not in the database yet.\n"
+                           "Stop Kontur if it is using this folder, then run this cell again.\n"
+                           "Do not delete the file: it can contain labels.")
+    db = sqlite3.connect((data_dir / "annotator.db").resolve().as_uri() + "?immutable=1", uri=True)
     db.row_factory = sqlite3.Row
     images = [dict(r) for r in db.execute("SELECT * FROM images")]
     classes = {r["id"]: r["name"] for r in db.execute("SELECT * FROM classes")}
@@ -493,6 +500,7 @@ def load_study(data_dir: Path):
     for r in db.execute("SELECT * FROM annotations"):
         a = dict(r); a["points"] = json.loads(a["points"]); a["class_name"] = classes[a["class_id"]]
         anns.append(a)
+    db.close()
     events = [json.loads(l) for l in (data_dir / "logs" / "events.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     return images, anns, events
 

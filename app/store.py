@@ -114,6 +114,31 @@ def to_grey(img: Image.Image) -> Image.Image:
     return Image.fromarray(out)
 
 
+# SQLite gives the highest number out again once its row is deleted. A new label,
+# image or class could then be mistaken for a deleted one, for example by the
+# browser's undo list. So the highest number is written to this table before every
+# delete, and new rows start after it. The table is only made when something is
+# added or deleted: opening an old project (or the study data) does not change it.
+LAST_IDS = "CREATE TABLE IF NOT EXISTS last_ids (name TEXT PRIMARY KEY, id INTEGER NOT NULL)"
+
+
+def _new_id(db: sqlite3.Connection, table: str) -> int:
+    """A number this table has not used before. Call it after BEGIN IMMEDIATE, so
+    two requests cannot get the same one."""
+    db.execute(LAST_IDS)
+    return 1 + db.execute(
+        f"SELECT MAX(COALESCE((SELECT MAX(id) FROM {table}), 0), "
+        "COALESCE((SELECT id FROM last_ids WHERE name = ?), 0))", (table,)).fetchone()[0]
+
+
+def _remember_ids(db: sqlite3.Connection) -> None:
+    """Call this in the same transaction, before deleting anything. It covers all
+    three tables, because deleting an image also deletes its labels."""
+    for table in ("classes", "images", "annotations"):
+        last = _new_id(db, table) - 1
+        db.execute("INSERT OR REPLACE INTO last_ids (name, id) VALUES (?, ?)", (table, last))
+
+
 class Store:
     def __init__(self, root: Path):
         self.root = Path(root)
@@ -157,8 +182,8 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             used = {r["colour"] for r in db.execute("SELECT colour FROM classes")}
             try:
-                cur = db.execute("INSERT INTO classes (name, colour) VALUES (?, ?)",
-                                 (name, free_colour(used)))
+                cur = db.execute("INSERT INTO classes (id, name, colour) VALUES (?, ?, ?)",
+                                 (_new_id(db, "classes"), name, free_colour(used)))
             except sqlite3.IntegrityError:
                 raise StoreError(f"class '{name}' already exists") from None
             return dict(db.execute("SELECT * FROM classes WHERE id = ?",
@@ -200,11 +225,13 @@ class Store:
 
     def delete_class(self, class_id: int) -> None:
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
             used = db.execute("SELECT COUNT(*) FROM annotations WHERE class_id = ?",
                               (class_id,)).fetchone()[0]
             if used:
                 raise StoreError(f"class is used by {used} annotation(s); delete or "
                                  "re-class them first")
+            _remember_ids(db)
             db.execute("DELETE FROM classes WHERE id = ?", (class_id,))
 
     # ------------------------------------------------------------ images
@@ -230,9 +257,10 @@ class Store:
         except Exception:
             raise StoreError(f"'{name}' is not an image this server can read") from None
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
             cur = db.execute(
-                "INSERT INTO images (file, name, width, height, added_at) VALUES (?, ?, ?, ?, ?)",
-                ("", name, img.width, img.height, time.time()))
+                "INSERT INTO images (id, file, name, width, height, added_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (_new_id(db, "images"), "", name, img.width, img.height, time.time()))
             image_id = cur.lastrowid
             file = f"{image_id}{ext}"
             path = self.images_dir / file
@@ -263,6 +291,8 @@ class Store:
     def delete_image(self, image_id: int) -> None:
         path = self.image_path(image_id)
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            _remember_ids(db)
             db.execute("DELETE FROM images WHERE id = ?", (image_id,))
         path.unlink(missing_ok=True)
 
@@ -285,10 +315,11 @@ class Store:
         pts = clean_points(kind, points, img["width"], img["height"])
         now = time.time()
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
             cur = db.execute(
-                "INSERT INTO annotations (image_id, class_id, kind, points, source, "
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (image_id, class_id, kind, json.dumps(pts), source, now, now))
+                "INSERT INTO annotations (id, image_id, class_id, kind, points, source, "
+                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (_new_id(db, "annotations"), image_id, class_id, kind, json.dumps(pts), source, now, now))
             return _ann(db.execute("SELECT * FROM annotations WHERE id = ?",
                                    (cur.lastrowid,)).fetchone())
 
@@ -321,6 +352,8 @@ class Store:
     def delete_annotation(self, ann_id: int) -> dict:
         ann = self.annotation(ann_id)
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            _remember_ids(db)
             db.execute("DELETE FROM annotations WHERE id = ?", (ann_id,))
         return ann
 

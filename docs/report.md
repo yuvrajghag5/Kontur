@@ -432,6 +432,21 @@ training data for overlap with COCO, so we do not call its COCO result zero-shot
 
 ## 6. Evaluation method
 
+**Key results (KPIs).** These are measured results, not targets. The numbers in brackets
+are the sections with the details.
+
+| KPI | Result | What it means |
+|---|---|---|
+| Detection (mAP) | **0.488** | YOLO11n on 100 COCO images, against 0.441 for YOLOE. This is mAP@[0.5:0.95], called AP below (7.2) |
+| Outlines (mean IoU) | **0.77** | MobileSAM on 300 COCO objects after five simulated clicks, up from 0.57 after one. Polyps: 0.81 after five (7.1, 7.4) |
+| Time saved | **2.1× faster** | Per found object: 21.3 s manual, 10.0 s assisted. Only 1.2× without the timing rule added later (7.3) |
+| Actions saved | **About 90%** | Per found object: 40.4 manual, 3.9 assisted (7.3) |
+| Objects found | **80%** | Assisted, against 71% manual. But outline IoU was 0.78 against 0.82, with 6 wrong labels against 4 (7.3) |
+| Failure case: small objects | **18% found** | YOLO11n at 35% on COCO, against 80% of large ones. For polyps, only 28% of the boxes shown were right (7.4, 7.6) |
+
+The manual and assisted results are from the balanced study. It was small, its only
+participant had built Kontur, manual always came first, and AI outline was not used (8.4).
+
 The evaluation asks four questions: how good are the models (6.2), does the assistance
 save effort and at what cost (6.3), does the AI help with a new kind of image and label
 (6.4), and when does it fail (6.5)? The model tests use the app's own code

@@ -3328,6 +3328,20 @@ and `phase.md` (6 = report, 7 = satellite).
     The project's log shows no edits to the saved AI outlines, and AI outline was not
     used. The video was not watched.
   - **Not done:** Yuvraj has not reviewed the new PDF, and nothing has been submitted.
+- **30 Nov: key results (KPIs) added to the start of report section 6** (Yuvraj's
+  request, after the submission). No app code, study data or saved results changed.
+  - **Six results:** mAP, mean IoU, time saved, actions saved, objects found and a
+    failure case (small objects). Weaker results are shown with them: 1.2× without the
+    timing rule, lower outline IoU, more wrong labels, and only 28% of the polyp boxes
+    shown being right. The text says that these are measured results, not targets, and
+    gives the main limits of the study. It also explains that AP means mAP@[0.5:0.95].
+  - **Checked:** the numbers were compared with the saved results, except 1.2×, which
+    comes from section 7.3. Both report texts have the same KPI block. In the new Word
+    file, all other text and all pictures are the same as in the version with the new
+    layout. The new PDF still has 24 pages and the same links, and the page numbers in
+    its contents list are right.
+  - **Local only:** the new PDF and Word files have a new name. The earlier files and
+    the earlier text are kept. Yuvraj has not reviewed the new version yet.
 
 ---
 
